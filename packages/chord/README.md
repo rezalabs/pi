@@ -9,7 +9,7 @@ Chord builds applications out of **objects** that live in several processes (a s
 - Every call has a **principal**: links stamp it, the app types it, and objects are kept per principal key.
 - A **reload** swaps a plugin's code inside the running app, rolled out host by host: hosts keep running, data, connections and running work survive where they can.
 
-The design, the rule book for all of this, is [docs/design.md](docs/design.md).
+The design, the rule book for all of this, is [docs/design.md](docs/design.md). Design records under `docs/` cite upstream's `apps/p2` and `apps/p3` as evidence; those apps are not part of this fork, and the paths refer to the upstream repository.
 
 ## Entry points
 

@@ -33,7 +33,7 @@
 
 ## This Fork
 
-This repository is `@rezalabs/pi`, a maintained fork of [earendil-works/pi](https://github.com/earendil-works/pi) based on upstream `v1.7.0`. The `pi` command and the shared `~/.pi/agent` profile are unchanged, so it is a drop-in replacement for upstream 1.7.x workflows. Published packages are the scoped workspaces under `packages/` (`@rezalabs/pi`, `@rezalabs/pi-ai`, `@rezalabs/pi-agent-core`, `@rezalabs/pi-tui`, `@rezalabs/pi-mcp`, `@rezalabs/pi-codemode`, `@rezalabs/pi-schema`, `@rezalabs/pi-telemetry`, `@rezalabs/pi-durable`, `@rezalabs/pi-env`, `@rezalabs/chord`); `@rezalabs/pi-evals` is private. The `apps/` trees (p2, p3, p4, p2-mac, p4-mac, p4-windows) are upstream application code carried in the checkout; they are outside this fork's published scope unless a task names them.
+This repository is `@rezalabs/pi`, a maintained fork of [earendil-works/pi](https://github.com/earendil-works/pi) based on upstream `v1.7.0`. The `pi` command and the shared `~/.pi/agent` profile are unchanged, so it is a drop-in replacement for upstream 1.7.x workflows. Published packages are the scoped workspaces under `packages/` (`@rezalabs/pi`, `@rezalabs/pi-ai`, `@rezalabs/pi-agent-core`, `@rezalabs/pi-tui`, `@rezalabs/pi-mcp`, `@rezalabs/pi-codemode`, `@rezalabs/pi-schema`, `@rezalabs/pi-telemetry`, `@rezalabs/pi-durable`, `@rezalabs/pi-env`, `@rezalabs/chord`); `@rezalabs/pi-evals` is private. The upstream `apps/` trees (p2, p2-mac, p3, and the others upstream carries) are not part of this fork and must not be reintroduced.
 
 Priorities, in order: correctness and stability, then simplicity, compatibility with the upstream 1.7.x experience, and maintainability. New features are accepted only when the fork demonstrably needs them; upstream novelty is not a reason. Prefer deleting code and surgical fixes over new mechanisms, options, dependencies, or layers. Any behavior change needs a confirmed defect (reproduction or code-level proof), a regression test, and a changelog entry. Dependency additions follow [Dependency and Install Security](#dependency-and-install-security) and must justify why existing code cannot do the job.
 
@@ -75,7 +75,6 @@ Binding for Chord v2 (`packages/chord/src/`) and its tests, when writing and whe
 ## Commands
 
 - After code changes (not docs): `npm run check` (full output, no tail). Fix all errors, warnings, and infos before committing. Does not run tests.
-- `apps/p2` is outside the root check and the root tests. After p2 changes also run `cd apps/p2 && npm run check`; p2's suite is `cd apps/p2 && npm test` (TUI tests need Node 26, browser tests need `CHROMIUM_BIN`).
 - Run `npm run build` whenever something needs built output (`dist/`): tests or benchmarks that import built packages, Durable's workerd suite. The full suites of Chord and Durable need it: Chord's tests that start Node processes or bundle with esbuild load workspace packages from `dist/` (the rest run from source by its vitest config), and Durable imports pi-ai's `utils/*`, which have no source export. Never use it to type check or lint: that is `npm run check`, the preferred check.
 - Model data is committed in `packages/ai/src/providers/data/`; regenerate it with `npm run hydrate:model-data` (live sources) and commit the result. Builds and checks never fetch a catalog at build time.
 - Never run `npm test` unless requested by the user.
@@ -142,14 +141,6 @@ When posting issue/PR comments:
 When closing issues via commit:
 
 - Include `fixes #<number>` or `closes #<number>` in the message so merging auto-closes the issue. For multiple issues, repeat the keyword per issue (`closes #1, closes #2`); a shared keyword (`closes #1, #2`) only closes the first.
-
-## Writing p2 plugin code
-
-Before writing or reviewing plugin code in `apps/p2` (server and worker facets, contracts, stores), read [apps/p2/docs/plugin-practices.md](apps/p2/docs/plugin-practices.md) in full and follow it.
-
-## Working on p3 (Pi Roam) packages
-
-Work on a p3 (Pi Roam) package in `apps/p3` starts by reading [apps/p3/docs/README.md](apps/p3/docs/README.md), then the guides it lists, in its order, in full. Follow them.
 
 ## Testing pi Interactive Mode with tmux
 
