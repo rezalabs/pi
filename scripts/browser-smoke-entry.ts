@@ -1,4 +1,3 @@
-import { createHost, memoryLinkPair } from "@rezalabs/chord";
 import { createAssistantMessageEventStream, validateToolArguments } from "@rezalabs/pi-ai";
 import { complete, getModel, getProviders, streamSimple } from "@rezalabs/pi-ai/compat";
 import { Agent, streamProxy } from "@rezalabs/pi-agent-core";
@@ -26,6 +25,4 @@ console.log(
 	typeof stream.push,
 	agent.hasQueuedMessages(),
 	typeof streamProxy,
-	typeof createHost,
-	typeof memoryLinkPair,
 );

@@ -12,7 +12,7 @@ const rootLockfilePath = join(repoRoot, "package-lock.json");
 const outputPackageJsonPath = join(outputDir, "package.json");
 const outputLockfilePath = join(outputDir, "package-lock.json");
 const internalPackagePrefix = "@rezalabs/pi-";
-const internalPackageNames = new Set(["@rezalabs/chord", "@rezalabs/pi"]);
+const internalPackageNames = new Set(["@rezalabs/pi"]);
 const installPackageName = "@rezalabs/pi-install";
 const allowedInstallScriptPackages = new Map([
 	["protobufjs@7.6.6", "postinstall only warns about protobufjs version scheme mismatches"],

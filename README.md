@@ -72,19 +72,16 @@ This monorepo contains the Pi CLI and its supporting libraries.
 
 | Package | Description |
 |---------|-------------|
-| **[@rezalabs/chord](packages/chord)** | Object runtime for apps across processes: contracts, documents, a store, links, plugins with hot reload, HTTP, workers, web and terminal clients |
 | **[@rezalabs/pi-telemetry](packages/telemetry)** | Vendor-neutral telemetry contracts, reference adapter, conformance tests, and typed schemas |
 | **[@rezalabs/pi-ai](packages/ai)** | Unified multi-provider LLM API (OpenAI, Anthropic, Google, etc.) |
-| **[@rezalabs/pi-durable](packages/durable)** | Durable conversation, task, and document runtime |
 | **[@rezalabs/pi-agent-core](packages/agent)** | Agent runtime with tool calling and state management |
 | **[@rezalabs/pi](packages/coding-agent)** | Interactive coding agent CLI |
 | **[@rezalabs/pi-tui](packages/tui)** | Terminal UI library with differential rendering |
 | **[@rezalabs/pi-codemode](packages/codemode)** | Sandboxed script execution over an agent's tools (`codemode`) |
-| **[@rezalabs/pi-env](packages/env)** | Execution environments (local, sandbox, remote daemon) |
 | **[@rezalabs/pi-mcp](packages/mcp)** | Model Context Protocol client, transports, and OAuth |
 | **[@rezalabs/pi-schema](packages/schema)** | Shared schema and validation primitives |
 
-`@rezalabs/pi-evals` (private) holds evaluation tooling and is not published. Internal dependency direction: leaf packages (`pi-schema`, `pi-telemetry`, `pi-tui`, `pi-mcp`, `pi-codemode`) have no internal dependencies; `pi-ai` and `chord` build on schema/telemetry; `pi-agent-core` builds on `pi-ai`; `pi-durable` builds on chord, `pi-ai`, and codemode; `pi-env` builds on chord and durable; `@rezalabs/pi` composes agent-core, ai, codemode, mcp, and tui. See [AGENTS.md](AGENTS.md#this-fork) for the full map.
+`@rezalabs/pi-evals` (private) holds evaluation tooling and is not published. Internal dependency direction: leaf packages (`pi-schema`, `pi-telemetry`, `pi-tui`, `pi-mcp`, `pi-codemode`) have no internal dependencies; `pi-ai` builds on schema/telemetry; `pi-agent-core` builds on `pi-ai`; `@rezalabs/pi` composes agent-core, ai, codemode, mcp, and tui. See [AGENTS.md](AGENTS.md#this-fork) for the full map.
 
 For Slack/chat automation and workflows see [earendil-works/pi-chat](https://github.com/earendil-works/pi-chat).
 
@@ -130,7 +127,7 @@ its Pi dependencies from the same artifact set. npm is the default:
 node scripts/use-local-packages.mjs \
   --manifest .artifacts/pi-packages/manifest.json \
   --consumer ../my-project \
-  --package @rezalabs/pi-durable \
+  --package @rezalabs/pi-ai \
   --package @rezalabs/pi-agent-core
 cd ../my-project
 npm install --ignore-scripts

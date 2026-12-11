@@ -7,93 +7,6 @@
 	"extends": "../../../tsconfig.json",
 	"compilerOptions": {
 		"paths": {
-			"@rezalabs/chord": [
-				"../../../packages/chord/src/index.ts"
-			],
-			"@rezalabs/chord/context": [
-				"../../../packages/chord/src/context/index.ts"
-			],
-			"@rezalabs/chord/delta": [
-				"../../../packages/chord/src/delta/index.ts"
-			],
-			"@rezalabs/chord/json": [
-				"../../../packages/chord/src/json.ts"
-			],
-			"@rezalabs/chord/watch": [
-				"../../../packages/chord/src/watch.ts"
-			],
-			"@rezalabs/chord/output": [
-				"../../../packages/chord/src/output.ts"
-			],
-			"@rezalabs/chord/sqlite": [
-				"../../../packages/chord/src/sqlite/index.ts"
-			],
-			"@rezalabs/chord/sqlite/node": [
-				"../../../packages/chord/src/sqlite/node.ts"
-			],
-			"@rezalabs/chord/sqlite/cloudflare": [
-				"../../../packages/chord/src/sqlite/cloudflare.ts"
-			],
-			"@rezalabs/chord/telemetry-sqlite": [
-				"../../../packages/chord/src/telemetry-sqlite/index.ts"
-			],
-			"@rezalabs/chord/http": [
-				"../../../packages/chord/src/node/http/index.ts"
-			],
-			"@rezalabs/chord/workers": [
-				"../../../packages/chord/src/node/workers/index.ts"
-			],
-			"@rezalabs/chord/workers/child": [
-				"../../../packages/chord/src/node/workers/child.ts"
-			],
-			"@rezalabs/chord/plugins": [
-				"../../../packages/chord/src/node/plugins/index.ts"
-			],
-			"@rezalabs/chord/plugins/runtime": [
-				"../../../packages/chord/src/node/plugins/runtime.ts"
-			],
-			"@rezalabs/chord/app": [
-				"../../../packages/chord/src/node/app/index.ts"
-			],
-			"@rezalabs/chord/app/files": [
-				"../../../packages/chord/src/node/app/files-entry.ts"
-			],
-			"@rezalabs/chord/web": [
-				"../../../packages/chord/src/web/index.ts"
-			],
-			"@rezalabs/chord/surfaces": [
-				"../../../packages/chord/src/node/surfaces/index.ts"
-			],
-			"@rezalabs/chord/react": [
-				"../../../packages/chord/src/react/index.ts"
-			],
-			"@rezalabs/chord/tui": [
-				"../../../packages/chord/src/tui/index.ts"
-			],
-			"@rezalabs/chord/tui/launcher": [
-				"../../../packages/chord/src/node/tui/index.ts"
-			],
-			"@rezalabs/chord/sync": [
-				"../../../packages/chord/src/sync/index.ts"
-			],
-			"@test/contracts/*": [
-				"../../chord/test/node/fixtures/plugins/contracts/*.ts"
-			],
-			"@example/contracts/*": [
-				"../../chord/test/examples/35-plugins/plugins/contracts/*.ts"
-			],
-			"@example/weather/*": [
-				"../../chord/test/examples/36-plugin-failures/plugins/weather/*.ts"
-			],
-			"@example/prices/*": [
-				"../../chord/test/examples/36-plugin-failures/plugins/prices/*.ts"
-			],
-			"@example/shapes/*": [
-				"../../chord/test/examples/37-plugin-imports/plugins/shapes/*.ts"
-			],
-			"@example/shared/*": [
-				"../../chord/test/examples/38-watch-and-rollout/plugins/contracts/*.ts"
-			],
 			"@rezalabs/pi-telemetry": [
 				"../../../packages/telemetry/src/index.ts"
 			],
@@ -148,20 +61,6 @@
 			],
 			"@rezalabs/pi-ai/dist/*": [
 				"../../../packages/ai/src/*"
-			],
-			"@rezalabs/pi-durable": [
-				"../../../packages/durable/src/index.ts"
-			],
-			"@rezalabs/pi-durable/testing": [
-				"../../../packages/durable/src/testing/index.ts"
-			],
-			"@rezalabs/pi-durable/*": [
-				"../../../packages/durable/src/*.ts",
-				"../../../packages/durable/src/*/index.ts",
-				"../../../packages/durable/src/*"
-			],
-			"@rezalabs/pi-env": [
-				"../../../packages/env/src/index.ts"
 			],
 			"@rezalabs/pi-agent-core": [
 				"../../../packages/agent/src/index.ts"

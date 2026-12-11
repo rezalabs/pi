@@ -31,17 +31,18 @@ An MCP transport owns framing and I/O. It delivers individual JSON-RPC messages 
 
 ### Stdio servers started elsewhere
 
-`PipeTransport` speaks MCP's stdio framing over a program that something else starts, for example on another machine. `open` starts the program, connects its stdout and stderr to the given handlers, and returns an `McpPipe` (`write`, `closeStdin`, `close` to kill, and an `exited` promise). `@rezalabs/pi-env`'s `openProcess()` returns one, without an adapter:
+`PipeTransport` speaks MCP's stdio framing over a program that something else starts, for example on another machine. `open` starts the program, connects its stdout and stderr to the given handlers, and returns an `McpPipe` (`write`, `closeStdin`, `close` to kill, and an `exited` promise):
 
 ```typescript
-import { openProcess } from "@rezalabs/pi-env";
 import { PipeTransport } from "@rezalabs/pi-mcp";
 
 const transport = new PipeTransport({
-	open: (handlers) => openProcess(connection, { cwd, argv, ...handlers }),
+	open: (handlers) => startRemoteProgram({ cwd, argv, ...handlers }),
 });
 await client.connect(transport);
 ```
+
+Here `startRemoteProgram` stands for whatever starts the program and returns an `McpPipe`.
 
 Closing the transport closes the program's stdin and kills it if it has not exited after `closeTimeoutMs` (default 2000). The transport closes when the program ends.
 

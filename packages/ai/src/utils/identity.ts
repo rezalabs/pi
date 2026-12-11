@@ -20,7 +20,7 @@ export interface ClientAttribution {
 	categories?: string[];
 }
 
-/** pi's attribution, used by pi-agent-core, pi-durable, and the coding agent. The URL acknowledges the upstream project this fork derives from. */
+/** pi's attribution, used by pi-agent-core and the coding agent. The URL acknowledges the upstream project this fork derives from. */
 export const PI_ATTRIBUTION: ClientAttribution = {
 	name: "pi",
 	url: "https://github.com/rezalabs/pi",

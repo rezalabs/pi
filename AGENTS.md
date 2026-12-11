@@ -33,11 +33,11 @@
 
 ## This Fork
 
-This repository is `@rezalabs/pi`, a maintained fork of [earendil-works/pi](https://github.com/earendil-works/pi) based on upstream `v1.7.0`. The `pi` command and the shared `~/.pi/agent` profile are unchanged, so it is a drop-in replacement for upstream 1.7.x workflows. Published packages are the scoped workspaces under `packages/` (`@rezalabs/pi`, `@rezalabs/pi-ai`, `@rezalabs/pi-agent-core`, `@rezalabs/pi-tui`, `@rezalabs/pi-mcp`, `@rezalabs/pi-codemode`, `@rezalabs/pi-schema`, `@rezalabs/pi-telemetry`, `@rezalabs/pi-durable`, `@rezalabs/pi-env`, `@rezalabs/chord`); `@rezalabs/pi-evals` is private. The upstream `apps/` trees (p2, p2-mac, p3, and the others upstream carries) are not part of this fork and must not be reintroduced.
+This repository is `@rezalabs/pi`, a maintained fork of [earendil-works/pi](https://github.com/earendil-works/pi) based on upstream `v1.7.0`. The `pi` command and the shared `~/.pi/agent` profile are unchanged, so it is a drop-in replacement for upstream 1.7.x workflows. Published packages are the scoped workspaces under `packages/` (`@rezalabs/pi`, `@rezalabs/pi-ai`, `@rezalabs/pi-agent-core`, `@rezalabs/pi-tui`, `@rezalabs/pi-mcp`, `@rezalabs/pi-codemode`, `@rezalabs/pi-schema`, `@rezalabs/pi-telemetry`); `@rezalabs/pi-evals` is private. The upstream `apps/` trees (p2, p2-mac, p3, and the others upstream carries) are not part of this fork and must not be reintroduced.
 
 Priorities, in order: correctness and stability, then simplicity, compatibility with the upstream 1.7.x experience, and maintainability. New features are accepted only when the fork demonstrably needs them; upstream novelty is not a reason. Prefer deleting code and surgical fixes over new mechanisms, options, dependencies, or layers. Any behavior change needs a confirmed defect (reproduction or code-level proof), a regression test, and a changelog entry. Dependency additions follow [Dependency and Install Security](#dependency-and-install-security) and must justify why existing code cannot do the job.
 
-Internal dependency direction (no cycles): leaf packages `pi-schema`, `pi-telemetry`, `pi-tui`, `pi-mcp`, and `pi-codemode` depend on no workspace package. `pi-ai` and `chord` build on schema/telemetry. `pi-agent-core` builds on pi-ai and schema. `pi-durable` builds on chord, pi-ai, codemode, schema, and telemetry. `pi-env` builds on chord and durable. `@rezalabs/pi` (coding-agent) composes agent-core, pi-ai, codemode, pi-mcp, and pi-tui. New dependencies must respect this direction; a leaf package gaining a workspace dependency is an architectural change that needs explicit justification.
+Internal dependency direction (no cycles): leaf packages `pi-schema`, `pi-telemetry`, `pi-tui`, `pi-mcp`, and `pi-codemode` depend on no workspace package. `pi-ai` builds on schema/telemetry. `pi-agent-core` builds on pi-ai and schema. `@rezalabs/pi` (coding-agent) composes agent-core, pi-ai, codemode, pi-mcp, and pi-tui. New dependencies must respect this direction; a leaf package gaining a workspace dependency is an architectural change that needs explicit justification.
 
 Removals register (intentionally absent; do not reintroduce without an explicit decision):
 
@@ -49,24 +49,11 @@ Removals register (intentionally absent; do not reintroduce without an explicit 
 - pi.dev as a runtime dependency: no default remote model-catalog overlay (SDK callers may configure `catalogBaseUrl`), no hosted MCP Client ID Metadata Documents (dynamic registration only), and no pi.dev branding, installers, or schema suggestions in shipped docs.
 - Upstream CI automation that served the upstream project only: contributor gates, AI issue analysis, preview-package publishing to `pkg.earendil.com`, and binary/R2 release publishing. This fork publishes npm packages from the `publish.yml` workflow on tags.
 - The pi.dev catalog pinning machinery (pinned-revision hydration, pin updates, catalog publishing). Model data is committed in this repository instead (see [Model Catalog](#model-catalog)).
+- Upstream's Chord, Pi Durable, and pi-env packages and their workflows: a separate framework that the `pi` command and extensions never load.
 
 Exceptions that remain by necessity: the Radius gateway endpoint (`radius.pi.dev`) because the kept Radius provider talks to it; and schema `$id`s under `pi.dev/schemas` because editors resolve hosted schemas there.
 
 Extension import names: extensions, including project `.pi/extensions`, import `@rezalabs/pi`, `@rezalabs/pi-ai`, `@rezalabs/pi-tui`, and `@rezalabs/pi-agent-core`. The loader aliases (`loader.ts`), the virtual modules (`virtual-modules.ts`), and the host-provided package list (`resource-loader.ts`) also map the upstream `@earendil-works/*` and legacy `@mariozechner/*` names to the same modules, so extensions built for upstream 1.7.x load unchanged. Keep all three scopes in sync in those three places.
-
-## Chord v2 Code Style
-
-Binding for Chord v2 (`packages/chord/src/`) and its tests, when writing and when reviewing. The model is pi-durable's source.
-
-- Files: one concept per file, named after it; no one-helper files, no grab-bag files. First line: a comment saying what the file is for. Order: imports, exported types, then the public entry point first and its helpers below it in the order they are used; constants right above their first user. A blank line between top-level declarations. Split files by concept, never by size: one concept may take a long file (up to about 1,000 lines is fine); a second concept in a file is the reason to split.
-- Functions: every export has a one-line doc comment saying what it does or guarantees. Inline comments explain a non-obvious why (cost, race, decided rule), never what the next line does. Short functions with one job (about 40 lines needs a reason; one `switch` over a tagged union is fine). No boolean flag parameters that switch behaviour: two functions or a tagged value. Never write the same lines twice. Context last: required args, then `context`/`ctx` (always required, as in Durable; optional only on error-reporting paths), then optional args.
-- Types and checks: tagged unions for every state and result. Casts only where TypeScript cannot express a decided invariant, each with a short why. Every remaining runtime check names the trust boundary it serves (wire input, schema-checked params and arguments, declaration policy the types cannot express). Same-host values are plain data, immutable by convention: never copied, frozen or walked to enforce it; freeze only Chord-owned metadata when a decision says so. No defensive code against broken adapters, callers or our own modules.
-- Cost and memory: no hot-path work a decision did not ask for (walks, copies, compilations, per-call allocations). The function doing counted work counts it through its context; call sites never count for others. Caches are `WeakMap`s keyed by their owner, each with a GC test; no module-level strong caches.
-- Names and API: the design's vocabulary (`params`, `binding`, `principal key`), no invented synonyms; decided `ChordError` codes and reasons. Export only what a later layer or app needs. No dev or test modes, no unrequested options.
-- Tests: one test file per source file, one `describe` per mechanism, the layer spec's test list case by case; cost guards through the in-memory telemetry adapter; GC tests for every cache and binding. Every slice also adds one or more runnable examples in `packages/chord/test/examples/NN-topic.ts`, one topic each, numbered across slices, written as references for Chord's users (Durable's `test/examples/` format: header with what it shows and how to run it, commented steps, printed results).
-- Slices: Chord v2 is built in vertical slices (`packages/chord/docs/slices.md`). Implementers and reviewers read the slice spec, the feature map in `slices.md` and the whole of `packages/chord/docs/design.md` in full, and check the work against all three; slice specs cite design sections for orientation, not as a reading limit.
-- Deferred work: anything left to a later slice goes into the section "Carry-over" of `packages/chord/docs/slices.md` under that slice, in the same change; a slice's spec and build include every entry of its section.
-- Before reporting: re-read every changed file top to bottom as a stranger would; each file must be understandable without jumping around. Then `npm run check` and the layer's tests.
 
 ## Reviews
 
@@ -75,7 +62,7 @@ Binding for Chord v2 (`packages/chord/src/`) and its tests, when writing and whe
 ## Commands
 
 - After code changes (not docs): `npm run check` (full output, no tail). Fix all errors, warnings, and infos before committing. Does not run tests.
-- Run `npm run build` whenever something needs built output (`dist/`): tests or benchmarks that import built packages, Durable's workerd suite. The full suites of Chord and Durable need it: Chord's tests that start Node processes or bundle with esbuild load workspace packages from `dist/` (the rest run from source by its vitest config), and Durable imports pi-ai's `utils/*`, which have no source export. Never use it to type check or lint: that is `npm run check`, the preferred check.
+- Run `npm run build` whenever something needs built output (`dist/`): tests or benchmarks that import built packages. Never use it to type check or lint: that is `npm run check`, the preferred check.
 - Model data is committed in `packages/ai/src/providers/data/`; regenerate it with `npm run hydrate:model-data` (live sources) and commit the result. Builds and checks never fetch a catalog at build time.
 - Never run `npm test` unless requested by the user.
 - Never run the full vitest suite directly: it includes e2e tests that activate when endpoint/auth env vars are present. For all non-e2e tests, run `./test.sh` from the repo root. It runs `packages/*` only. Otherwise run specific tests from the package root:
@@ -161,7 +148,7 @@ Remotes: `origin` is `rezalabs/pi` (this fork), `upstream` is `earendil-works/pi
 
 To find candidate fixes after the baseline:
 
-- Release tags: `git fetch upstream --tags` (ask first; fetch needs confirmation), then `git log v1.7.0..vX.Y.Z --oneline --grep=fix -- packages/ai packages/agent packages/coding-agent packages/tui packages/mcp packages/codemode packages/schema packages/telemetry packages/durable`.
+- Release tags: `git fetch upstream --tags` (ask first; fetch needs confirmation), then `git log v1.7.0..vX.Y.Z --oneline --grep=fix -- packages/ai packages/agent packages/coding-agent packages/tui packages/mcp packages/codemode packages/schema packages/telemetry`.
 - Issues: `gh issue view <n> --repo earendil-works/pi` and issue search with `label:bug created:>=<baseline date>`. Most "closed" upstream issues were auto-closed by the contributor gate, not fixed; closed state proves nothing. Verify every candidate against this fork's current code.
 
 A candidate is in scope only when all of the following hold: it fixes a genuine defect, the affected code exists in this fork (not a removed feature or a post-1.7.0 upstream addition), the fix is surgical, and it brings no new feature, prompt change, promotion, or unrelated behavior change. Exclude `apps/` changes, test-only catalog churn, and fixes whose value depends on code this fork deliberately does not have.
@@ -195,7 +182,7 @@ Attribution:
 
 All published packages share one lockstep version (currently synced by `scripts/sync-versions.js`; bump with the root `version:patch`/`version:minor` scripts). The version communicates compatibility with upstream's 1.7.x line, not upstream's version: patch releases carry fixes only.
 
-`scripts/release.mjs <patch|minor|x.y.z>` drives a release: it verifies npm registration for every public package, builds offline from the committed model data, bumps versions, stamps the `[Unreleased]` changelog sections into the release version, regenerates release artifacts, runs checks and tests, commits and tags, then starts the next `[Unreleased]` cycle. Pushing `main` and the `v*` tag triggers `.github/workflows/publish.yml`, which rebuilds the pi-env daemons, re-runs checks/tests and a packed-consumer smoke test, and publishes with `scripts/publish.mjs` under npm trusted publishing. Never publish by hand outside this flow, and never force-push or rewrite a published tag.
+`scripts/release.mjs <patch|minor|x.y.z>` drives a release: it verifies npm registration for every public package, builds offline from the committed model data, bumps versions, stamps the `[Unreleased]` changelog sections into the release version, regenerates release artifacts, runs checks and tests, commits and tags, then starts the next `[Unreleased]` cycle. Pushing `main` and the `v*` tag triggers `.github/workflows/publish.yml`, which re-runs checks/tests and a packed-consumer smoke test, and publishes with `scripts/publish.mjs` under npm trusted publishing. Never publish by hand outside this flow, and never force-push or rewrite a published tag.
 
 For release preparation, publishing, verification, or recovery, load and follow [.pi/skills/release.md](.pi/skills/release.md). Local unverified builds use `npm run release:local` (see that skill); they are for smoke tests only and are never uploaded.
 

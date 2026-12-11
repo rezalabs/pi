@@ -20,7 +20,7 @@ test("rejects internal and external registry dependency ranges in every direct d
 	const result = await check(t, {
 		dependencies: {
 			"@rezalabs/pi-codemode": "^1.2.0",
-			"@rezalabs/chord": "~1.2.0",
+			"@rezalabs/pi-schema": "~1.2.0",
 			external: "^1.0.0",
 		},
 		devDependencies: { "@rezalabs/pi-ai": "1.x" },
@@ -29,7 +29,7 @@ test("rejects internal and external registry dependency ranges in every direct d
 	assert.equal(result.status, 1);
 	for (const dependency of [
 		"dependencies.@rezalabs/pi-codemode",
-		"dependencies.@rezalabs/chord",
+		"dependencies.@rezalabs/pi-schema",
 		"dependencies.external",
 		"devDependencies.@rezalabs/pi-ai",
 		"optionalDependencies.@rezalabs/pi-tui",
@@ -42,7 +42,7 @@ test("accepts exact internal and external versions, exact registry aliases, and 
 	const result = await check(t, {
 		dependencies: {
 			"@rezalabs/pi-codemode": "1.2.0",
-			"@rezalabs/chord": "1.2.0",
+			"@rezalabs/pi-schema": "1.2.0",
 			external: "1.0.0",
 			alias: "npm:@rezalabs/pi-ai@1.1.0",
 			local: "file:../local",

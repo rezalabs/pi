@@ -3,8 +3,8 @@
 /**
  * Validates lockstep versions for published packages, then synchronizes
  * exact internal dependency versions in all workspace packages, including private ones.
- * Only dependencies on published packages are rewritten: private packages, such as the
- * fixtures in Chord's examples, are referenced by path or git URL and must stay that way.
+ * Only dependencies on published packages are rewritten: private packages, such as test
+ * fixtures, are referenced by path or git URL and must stay that way.
  */
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
