@@ -1,52 +1,34 @@
 ---
 name: release
-description: Prepare, publish, verify, and recover pi releases. Use for release preparation, local release smoke tests, publishing, and failed release CI or announcements.
+description: Prepare, publish, verify, and recover @rezalabs/pi releases. Use for release preparation, local release smoke tests, the first publish of a new package, publishing through CI, and failed publish runs.
 ---
 
-# Releasing pi
+# Releasing @rezalabs/pi
 
-Run repository commands from the repo root (two directories above this skill), unless instructed otherwise.
+Run repository commands from the repo root. All published packages (the non-private `packages/*` workspaces, listed by `scripts/release-packages.mjs`) share one lockstep version, and every release bumps all of them together. The version tracks compatibility with upstream's 1.7.x line, so a patch release carries fixes only.
 
-**Lockstep versioning**: all packages share one version; every release updates all together. `patch` = fixes + additions, `minor` = breaking changes. No major releases.
+1. Prepare the changelogs. Every package with user-facing changes needs entries under `## [Unreleased]` in its `packages/*/CHANGELOG.md`, following the changelog rules in AGENTS.md. The release script stamps those sections with the release version and date, so a missing entry cannot be added after the tag.
 
-1. **Update CHANGELOGs**: ask the user whether they ran the `/cl` prompt on the latest commit on `main`. If not, they must run `/cl` first to audit and update each package's `[Unreleased]` section before releasing.
+2. Smoke test an unpublished build from outside the repo with `npm run release:local -- --out <dir> --force`. The script regenerates the model data, runs `npm run check`, packs every public package, runs `./test.sh`, and installs the tarballs into isolated directories. It prints the path of each result: the isolated npm install, the Bun binary, and the Bun package install. Run each printed `pi` with `--help`, `--version`, `--list-models` and `-p "Say exactly: ok"` from a directory outside the repo, then start each one interactively and submit a prompt. Startup alone is not a passing smoke test. Failures block the release unless the user accepts the risk. Load and follow [interactive-testing.md](interactive-testing.md) for the tmux workflow when tmux is available.
 
-2. **Local smoke test**: build an unpublished release and smoke test from outside the repo (so it can't resolve workspace files):
-   ```bash
-   npm run release:local -- --out /tmp/pi-local-release --force
-   cd /tmp
+3. Run the release script: `npm run release:patch` for fixes, `npm run release:minor` for breaking changes, or `node scripts/release.mjs x.y.z` for an explicit version. The script requires a clean working tree and npm 11 or newer, and it pushes `main`. It verifies that every public package is registered on npm, builds offline from the committed model data, bumps all versions, stamps the changelogs, regenerates the models and the coding-agent install lock, runs `npm run check`, `./test.sh` and `npm run check:package-install`, commits `Release vX.Y.Z`, tags `vX.Y.Z`, adds fresh `## [Unreleased]` sections in a second commit, and pushes `main` and the tag. `PI_RELEASE_SKIP_TESTS=1` skips only `./test.sh`; use it only with the user's approval. Never rerun the script for a version whose tag was pushed. The script does not apply when the changelogs were already stamped by hand, as for the first release of this fork; in that case create the tag yourself and push it.
 
-   # Node package install smoke tests
-   /tmp/pi-local-release/node/pi --help
-   /tmp/pi-local-release/node/pi --version
-   /tmp/pi-local-release/node/pi --list-models
-   /tmp/pi-local-release/node/pi -p "Say exactly: ok"
-   /tmp/pi-local-release/node/pi
+4. Pushing the `v*` tag starts `.github/workflows/publish.yml`. It builds the pi-env daemons for eight platforms through `.github/workflows/env-daemons.yml`, then the `publish-npm` job (GitHub environment `npm-publish`) builds, checks, tests, smoke tests the packed consumer install, and runs `node scripts/publish.mjs`. That script packs every public package and publishes the ones missing from npm with provenance through npm trusted publishing, so no local `npm publish`, OTP, or token is involved. It skips versions that are already published, so rerunning it is safe.
 
-   # Bun binary smoke tests
-   /tmp/pi-local-release/bun/pi --help
-   /tmp/pi-local-release/bun/pi --version
-   /tmp/pi-local-release/bun/pi --list-models
-   /tmp/pi-local-release/bun/pi -p "Say exactly: ok"
-   /tmp/pi-local-release/bun/pi
-   ```
-   Verify both Node and Bun startup, model/account listing, interactive startup, and at least one real prompt with the intended default provider. The bare commands `/tmp/pi-local-release/node/pi` and `/tmp/pi-local-release/bun/pi` start interactive mode; run each in tmux, submit a prompt, and wait for the model reply before considering the interactive smoke test passed. Failures are release blockers unless the user explicitly accepts the risk.
+5. Pushing the tag also starts `.github/workflows/nix.yml`, which builds the tagged flake on Linux and macOS and then fast-forwards the `stable` branch to the release commit, so `nix run github:rezalabs/pi/stable` runs the latest release. When the Nix build fails, `stable` stays on the previous release. The tag cannot be moved, so fix `main` and ship the fix in the next release.
 
-   Load and follow [interactive-testing.md](interactive-testing.md) for the tmux workflow. Start each release binary from `/tmp`, not the repo root.
+6. Verify the release. Watch the run with `gh run list --repo rezalabs/pi --workflow publish.yml --limit 3` and `gh run watch <id> --repo rezalabs/pi --exit-status`. Then check every public package with `npm view @rezalabs/<name> version`. A new version can show the status "Validating" on npmjs.com and stay out of the registry listing for several minutes after the job succeeds. Finally run `npm install -g @rezalabs/pi@<version> --ignore-scripts` and confirm that `pi --version` prints the release version.
 
-3. **Run the release script**:
-   ```bash
-   PI_ALLOW_LOCKFILE_CHANGE=1 npm_config_min_release_age=0 npm run release:patch    # fixes + additions
-   PI_ALLOW_LOCKFILE_CHANGE=1 npm_config_min_release_age=0 npm run release:minor    # breaking changes
-   ```
-   If the test suite already passed in `npm run release:local` and only fails from machine load, `PI_RELEASE_SKIP_TESTS=1` skips `./test.sh` in the release script; checks and the packed install check still run. Use it only with the user's approval.
+## First publish of a new package
 
-   Use `npm_config_min_release_age=0` only for the release command. The repo's normal npm age gate can otherwise block the release lockfile refresh when the current workspace package version was published recently. Review any lockfile or install lock diffs the release creates before push.
+Trusted publishing cannot create a package: publishing a package that does not exist on npm fails with `E404 Not Found - PUT` even though provenance was signed (observed December 2026). Before the first CI release that includes a new package, do the following:
 
-   The release script pins the newest published model catalog for Nix (`nix/model-catalog.json`) and builds the checkout with it as the Nix build does (it fails if that catalog predates main's model changes; publish one first), bumps all package versions, updates changelogs, regenerates release artifacts, runs `npm run check`, commits `Release vX.Y.Z`, tags `vX.Y.Z`, adds fresh `## [Unreleased]` changelog sections, commits `Add [Unreleased] section for next cycle`, then pushes `main` and the tag. Do not rerun the release script after a tag was pushed.
+1. Publish a minimal placeholder from an authenticated account, for example version `0.0.1` with `npm publish <dir> --access public --tag bootstrap --ignore-scripts`. The `bootstrap` tag keeps `latest` unset until CI publishes the real version. This step needs the owner's npm sign-in and possibly a one-time code, so the owner runs it.
+2. Create the GitHub environment once with `gh api -X PUT repos/rezalabs/pi/environments/npm-publish`.
+3. Add a Trusted Publisher on `https://www.npmjs.com/package/<name>/access` for each public package: GitHub Actions, owner `rezalabs`, repository `pi`, workflow `publish.yml`, environment `npm-publish`. The allowed actions must include `npm publish`. A stage-only entry (only `npm stage publish`) makes CI fail with `E403 OIDC permission denied for this action`, because `scripts/publish.mjs` publishes directly (verified against docs.npmjs.com/trusted-publishers, December 2026). The owner sets this, because it needs their npm sign-in.
 
-4. **CI verifies and announces the npm release**: pushing the `vX.Y.Z` tag triggers `.github/workflows/build-binaries.yml`. The `publish-npm` job uses npm trusted publishing through GitHub Actions OIDC with environment `npm-publish`; no local `npm publish`, `npm whoami`, OTP, or WebAuthn flow is required. After publishing, `announce-pi-dev-release` verifies every public workspace package resolves at the exact release version and that its npm tarball is available, then writes the verified release marker to R2. `pi.dev/api/latest-version` reads that marker; it must never announce a release from npm before this job succeeds.
+## Recovery
 
-5. **CI builds the Nix release**: the tag push also triggers `.github/workflows/nix.yml`, which builds the tagged flake on Linux and macOS and then fast-forwards the `stable` branch to the release commit. `nix run github:earendil-works/pi/stable` runs the latest release. If the Nix build fails, `stable` stays on the previous release; the tag cannot be fixed, so fix `main` and ship the fix in the next release.
-
-6. **If CI publish or announcement fails**: inspect the failed job. The publish helper is idempotent and skips package versions already present on npm; the announcement job rechecks availability before updating the R2 marker. Rerun the failed job or workflow after fixing CI or transient npm issues. Do not rerun `npm run release:patch` or `npm run release:minor` for the same version.
+- A job that never starts, such as a macOS daemon build that ends with "The job was not acquired by Runner of type hosted" after 15 minutes, is runner capacity. Rerun only the failed jobs with `gh run rerun <id> --repo rezalabs/pi --failed`. The `publish-npm` job starts after the daemon builds pass and skips every package already on npm.
+- A failed `publish-npm` job can be rerun the same way after the cause is fixed. Do not run `npm run release:patch` or `npm run release:minor` again for the same version.
+- To publish a tag by hand, dispatch `publish.yml` with the `tag` input (and `source_ref` only for release recovery).
