@@ -1,4 +1,4 @@
-import type { AgentTool, ThinkingLevel } from "@earendil-works/pi-agent-core";
+import type { AgentTool, ThinkingLevel } from "@rezalabs/pi-agent-core";
 import {
 	fauxAssistantMessage,
 	fauxToolCall,
@@ -6,7 +6,7 @@ import {
 	type JsonObject,
 	type Model,
 	type Usage,
-} from "@earendil-works/pi-ai";
+} from "@rezalabs/pi-ai";
 import { Type } from "typebox";
 import { afterEach, describe, expect, it } from "vitest";
 import type { BuildSystemPromptOptions, ExtensionAPI } from "../../src/index.ts";
@@ -137,6 +137,31 @@ describe("AgentSession model and extension characterization", () => {
 		const model1 = harness.getModel("faux-1")!;
 		await harness.session.setModel(model1);
 		expect(harness.session.thinkingLevel).toBe("medium");
+	});
+
+	// Regression for #12833: setModel (the /model route) must apply the scoped thinking level like cycling does.
+	it("applies the scoped thinking level on setModel", async () => {
+		const harness = await createHarness({
+			models: [
+				{ id: "faux-1", name: "One", reasoning: true },
+				{ id: "faux-2", name: "Two", reasoning: true },
+			],
+			settings: { defaultThinkingLevel: "medium" },
+		});
+		harnesses.push(harness);
+		const modelOne = harness.getModel("faux-1")!;
+		const modelTwo = harness.getModel("faux-2")!;
+		harness.session.setScopedModels([
+			{ model: modelOne, thinkingLevel: "high" },
+			{ model: modelTwo, thinkingLevel: "low" },
+		] as Array<{
+			model: Model<string>;
+			thinkingLevel?: ThinkingLevel;
+		}>);
+		harness.session.setThinkingLevel("high");
+
+		await harness.session.setModel(modelTwo);
+		expect(harness.session.thinkingLevel).toBe("low");
 	});
 
 	it("falls back to current session thinking level when no per-model or global default is configured", async () => {

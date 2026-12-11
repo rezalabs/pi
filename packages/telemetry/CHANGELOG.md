@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+## [1.7.1] - 2026-12-11
+
+### Changed
+
+- Package renamed from `@earendil-works/pi-telemetry` to `@rezalabs/pi-telemetry`; update dependencies and imports. No API changes
+
 ## [1.7.0] - 2026-11-27
 
 ## [1.6.1] - 2026-11-25

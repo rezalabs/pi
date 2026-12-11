@@ -1,4 +1,4 @@
-import { arr, bool, int, nul, obj, opt, str, union } from "@earendil-works/pi-schema";
+import { arr, bool, int, nul, obj, opt, str, union } from "@rezalabs/pi-schema";
 import {
 	defineRegistry,
 	LocationSchema,

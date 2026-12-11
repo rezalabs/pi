@@ -1,6 +1,6 @@
-import type { AgentTool } from "@earendil-works/pi-agent-core";
-import { fauxAssistantMessage, fauxToolCall } from "@earendil-works/pi-ai";
-import type { ExtensionAPI, InputEvent } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, InputEvent } from "@rezalabs/pi";
+import type { AgentTool } from "@rezalabs/pi-agent-core";
+import { fauxAssistantMessage, fauxToolCall } from "@rezalabs/pi-ai";
 import { Type } from "typebox";
 import { afterEach, describe, expect, it } from "vitest";
 import { createHarness, getAssistantTexts, getMessageText, getUserTexts, type Harness } from "./harness.ts";
@@ -157,6 +157,28 @@ describe("AgentSession queue characterization", () => {
 		expect(getUserTexts(harness)).toEqual(["start", "after current run"]);
 		expect(assistantSeenBeforeFollowUp).toContain("");
 		expect(getAssistantTexts(harness)).toContain("follow-up response");
+	});
+
+	// Regression for #12793: a follow-up queued before an abort must still run, not stay stuck.
+	it("runs queued follow-ups after the turn is aborted", async () => {
+		const waiting = await createWaitingHarness();
+		const { harness, waitForToolStart, promptPromise, releaseToolExecution } = waiting;
+		harnesses.push(harness);
+		harness.setResponses([
+			fauxAssistantMessage(fauxToolCall("wait", {}), { stopReason: "toolUse" }),
+			fauxAssistantMessage("after abort"),
+		]);
+
+		await waitForToolStart;
+		await harness.session.followUp("queued before abort");
+		const abortPromise = harness.session.abort();
+		releaseToolExecution();
+		await abortPromise;
+		await promptPromise;
+
+		expect(getUserTexts(harness)).toEqual(["start", "queued before abort"]);
+		expect(getAssistantTexts(harness).length).toBeGreaterThanOrEqual(2);
+		expect(harness.session.pendingMessageCount).toBe(0);
 	});
 
 	// Regression test for #8718.

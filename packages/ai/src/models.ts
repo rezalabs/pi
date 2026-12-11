@@ -198,7 +198,7 @@ export interface Provider<TApi extends Api = Api> {
 	/**
 	 * What the network phase of `refreshModels` needs. "credential" (the default) receives the
 	 * effective credential, so an expired OAuth token is refreshed first. "configured" is for catalogs
-	 * served by a source other than the provider, such as pi.dev: the phase still runs only when the
+	 * served by a source other than the provider, such as a remote catalog service: the phase still runs only when the
 	 * provider is configured, but OAuth is never refreshed for it and `context.credential` is undefined.
 	 */
 	readonly refreshModelsAuth?: "credential" | "configured";
@@ -898,7 +898,7 @@ class ModelsImpl implements MutableModels {
 			signal: options?.signal,
 		});
 		if (!resolution) {
-			throw new ModelsError("auth", `Provider is not configured: ${model.provider}`);
+			throw new ModelsError("auth", `No credentials configured for provider: ${model.provider}`);
 		}
 		const auth = resolution.auth;
 

@@ -10,8 +10,8 @@
 import assert from "node:assert/strict";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { describe, it } from "node:test";
-import { withTelemetry } from "@earendil-works/chord/context";
-import { NodeSqliteDatabase } from "@earendil-works/chord/sqlite/node";
+import { withTelemetry } from "@rezalabs/chord/context";
+import { NodeSqliteDatabase } from "@rezalabs/chord/sqlite/node";
 import {
 	BACKGROUND_CONTEXT as context,
 	createHost,
@@ -20,7 +20,7 @@ import {
 	Server,
 	sqliteBackend,
 } from "@earendil-works/p3/v1";
-import { InMemoryTelemetryContext } from "@earendil-works/pi-telemetry";
+import { InMemoryTelemetryContext } from "@rezalabs/pi-telemetry";
 import { eventually } from "../../../test/until.ts";
 import { ThingsStore } from "../contract.server.ts";
 import type { Source } from "../contract.ts";

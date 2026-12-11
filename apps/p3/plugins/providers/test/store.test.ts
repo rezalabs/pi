@@ -13,7 +13,7 @@
 import assert from "node:assert/strict";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { describe, it, type TestContext } from "node:test";
-import { NodeSqliteDatabase } from "@earendil-works/chord/sqlite/node";
+import { NodeSqliteDatabase } from "@rezalabs/chord/sqlite/node";
 import {
 	type Credential,
 	BACKGROUND_CONTEXT as context,

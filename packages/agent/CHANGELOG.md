@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+## [1.7.1] - 2026-12-11
+
+### Changed
+
+- Package renamed from `@earendil-works/pi-agent-core` to `@rezalabs/pi-agent-core`; update dependencies and imports. No API changes
+
 ## [1.7.0] - 2026-11-27
 
 ## [1.6.1] - 2026-11-25

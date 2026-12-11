@@ -13,14 +13,13 @@
 import { createHash } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { oauthErrorHtml, oauthSuccessHtml } from "@earendil-works/pi-ai/utils/oauth-page";
-import { mcpNamespace } from "@earendil-works/pi-mcp";
+import { oauthErrorHtml, oauthSuccessHtml } from "@rezalabs/pi-ai/utils/oauth-page";
+import { mcpNamespace } from "@rezalabs/pi-mcp";
 import {
 	completeMcpSignIn,
 	createMcpAuthProvider as createAuthProvider,
 	listenForLoopbackSignIn,
 	type McpAuthProvider,
-	type McpClientMetadataDocuments,
 	type McpOAuthServerStore,
 	type McpOAuthSettings,
 	type McpOAuthState,
@@ -29,11 +28,10 @@ import {
 	type OAuthChallenge,
 	startMcpSignIn,
 	waitForLoopbackSignIn,
-} from "@earendil-works/pi-mcp/oauth";
+} from "@rezalabs/pi-mcp/oauth";
 import lockfile from "proper-lockfile";
 import { APP_NAME, getAgentDir } from "../../config.ts";
 import { type AuthStorageBackend, FileAuthStorageBackend } from "../../core/auth-storage.ts";
-import { isClientMetadataDocumentCallback } from "../../core/mcp-servers.ts";
 
 /** A refresh lock that its holder stopped renewing (the process was killed) is taken over after this. */
 const REFRESH_LOCK_STALE_MS = 20_000;
@@ -156,16 +154,10 @@ export class McpOAuthCredentialStore {
 	}
 }
 
-/** pi's Client ID Metadata Documents on pi.dev: `client.json` and `<callback ID>/client.json`. */
-const PI_CLIENT_METADATA_DOCUMENTS: McpClientMetadataDocuments = {
-	baseUrl: "https://pi.dev/oauth",
-	listsRedirectUrl: isClientMetadataDocumentCallback,
-};
+/** pi's client identity for sign-in and refresh. No Client ID Metadata Documents are configured, so sign-in uses dynamic client registration. */
+const PI_CLIENT = { clientName: APP_NAME };
 
-/** pi's client identity for sign-in and refresh. */
-const PI_CLIENT = { clientName: APP_NAME, clientMetadataDocuments: PI_CLIENT_METADATA_DOCUMENTS };
-
-/** `settings` for pi-mcp: a rebranded build would show up as pi with pi's documents, so `auto` registers. */
+/** `settings` for pi-mcp: a rebranded build registers dynamically instead of using the default identity. */
 function piSettings(settings: McpOAuthSettings): McpOAuthSettings {
 	const auto = (settings.clientRegistration ?? "auto") === "auto";
 	return auto && APP_NAME !== "pi" ? { ...settings, clientRegistration: "dcr" } : settings;
@@ -218,7 +210,6 @@ export async function signInMcpServer(options: {
 		serverUrl,
 		store,
 		settings,
-		clientMetadataDocuments: PI_CLIENT_METADATA_DOCUMENTS,
 		renderPage: renderCallbackPage,
 	});
 	try {

@@ -6,13 +6,13 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { homedir } from "node:os";
 import { join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { isChordError, localeChoiceFacet, type PluginFacet, webSocketLink } from "@earendil-works/chord";
-import { filesFacet } from "@earendil-works/chord/app/files";
-import { nodeCompression } from "@earendil-works/chord/compression";
-import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
-import type { RolloutResult } from "@earendil-works/chord/plugins";
-import { webSurface } from "@earendil-works/chord/surfaces";
-import { telemetryIngestFacet } from "@earendil-works/chord/telemetry-ingest";
+import { isChordError, localeChoiceFacet, type PluginFacet, webSocketLink } from "@rezalabs/chord";
+import { filesFacet } from "@rezalabs/chord/app/files";
+import { nodeCompression } from "@rezalabs/chord/compression";
+import { BACKGROUND_CONTEXT } from "@rezalabs/chord/context";
+import type { RolloutResult } from "@rezalabs/chord/plugins";
+import { webSurface } from "@rezalabs/chord/surfaces";
+import { telemetryIngestFacet } from "@rezalabs/chord/telemetry-ingest";
 import { WebSocketServer } from "ws";
 import { backupConfigured } from "../runtime/backup.ts";
 import {

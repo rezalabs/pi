@@ -5,8 +5,8 @@
 import { readFile } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { posix } from "node:path";
-import type { HttpResponse } from "@earendil-works/chord/http";
-import { type PageAssets, pageScripts, WEB_PREFIX, type WebSurface } from "@earendil-works/chord/surfaces";
+import type { HttpResponse } from "@rezalabs/chord/http";
+import { type PageAssets, pageScripts, WEB_PREFIX, type WebSurface } from "@rezalabs/chord/surfaces";
 import type { Ctx } from "../runtime/chord.ts";
 import { type GuestPrincipal, isOwner, type P2Principal } from "../runtime/principals.ts";
 

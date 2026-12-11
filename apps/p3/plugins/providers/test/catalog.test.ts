@@ -1,6 +1,6 @@
-// The pi.dev catalog's pure steps (`catalog.ts`): the request asks for the provider's chat models (no `?types`) as the
+// The the catalog service catalog's pure steps (`catalog.ts`): the request asks for the provider's chat models (no `?types`) as the
 // given client, revalidating only a stored body; an answer is a new body (a map of checked chat models by id under the
-// provider's id; no models for a provider pi.dev keeps no catalog of), unchanged (a 304 to a conditional request), or a
+// provider's id; no models for a provider the catalog service keeps no catalog of), unchanged (a 304 to a conditional request), or a
 // failure (any other status, an unsolicited 304, a body too large, not JSON, not a map, or with too many models); the
 // next request waits until four hours after an answer or a quarter of an hour after a failure, never longer whatever
 // the clock did; the overlay lays a newer catalog's models over the shipped ones by id, leaves the shipped list itself
@@ -152,7 +152,7 @@ describe("an answer", () => {
 		assert.deepEqual(catalogAnswer("p", PLAIN, unchanged), { kind: "failed" });
 	});
 
-	it("is no models for a provider pi.dev keeps no catalog of (404, 501); a failure for anything else", () => {
+	it("is no models for a provider the catalog service keeps no catalog of (404, 501); a failure for anything else", () => {
 		for (const status of [404, 501]) {
 			assert.deepEqual(catalogAnswer("p", CONDITIONAL, { status, lastModified: null, etag: null }), {
 				kind: "body",

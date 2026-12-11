@@ -1,4 +1,4 @@
-import type { TelemetrySpan } from "@earendil-works/pi-telemetry";
+import type { TelemetrySpan } from "@rezalabs/pi-telemetry";
 import type { AnthropicOptions } from "./api/anthropic-messages.ts";
 import type { AzureOpenAIResponsesOptions } from "./api/azure-openai-responses.ts";
 import type { BedrockOptions } from "./api/bedrock-converse-stream.ts";
@@ -375,6 +375,8 @@ export interface ClassifierOptions extends ProviderRequestOptions<ClassifierMode
 	 * APIs that cannot apply it ignore it.
 	 */
 	temperature?: number;
+	/** Optional session identifier. */
+	sessionId?: string;
 }
 
 export interface ImagesOptions extends ProviderRequestOptions<ImageModel<ImageApi>> {
@@ -382,6 +384,8 @@ export interface ImagesOptions extends ProviderRequestOptions<ImageModel<ImageAp
 	aspectRatio?: string;
 	/** Desired resolution, e.g. `"1K"`, `"2K"`, `"4K"`. Sent to the provider unchanged; supported values depend on the model. */
 	size?: string;
+	/** Optional session identifier. */
+	sessionId?: string;
 	/**
 	 * Optional metadata to include in API requests.
 	 * Providers extract the fields they understand and ignore the rest.
@@ -647,8 +651,8 @@ export interface NestedToolCallRecord {
 	arguments?: JsonObject;
 	/** UTF-8 size of the arguments as JSON, set when `arguments` is omitted. */
 	argumentsBytes?: number;
-	/** `unfinished`: the call was still running when the calling tool finished. */
-	status: "ok" | "error" | "unfinished";
+	/** `unfinished`: the call was still running when the calling tool finished. `cancelled`: it was cut off when the calling tool finished. */
+	status: "ok" | "error" | "cancelled" | "unfinished";
 	durationMs?: number;
 	/** Error text, truncated. */
 	error?: string;
@@ -795,7 +799,7 @@ export type ConstrainedSamplingConfig =
 
 /**
  * A tool the model may call. `parameters` is the JSON Schema of its arguments: pi-schema's builders (which also type
- * the arguments, see `Static` in `@earendil-works/pi-schema`), TypeBox schemas, or any JSON Schema object.
+ * the arguments, see `Static` in `@rezalabs/pi-schema`), TypeBox schemas, or any JSON Schema object.
  */
 export interface Tool<TParameters extends object = object> {
 	name: string;

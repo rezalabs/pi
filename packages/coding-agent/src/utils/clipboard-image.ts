@@ -1,4 +1,4 @@
-import { getNativeClipboard } from "@earendil-works/pi-tui";
+import { getNativeClipboard } from "@rezalabs/pi-tui";
 import { randomUUID } from "crypto";
 import { readFileSync, unlinkSync } from "fs";
 import { tmpdir } from "os";
@@ -211,7 +211,7 @@ export async function readClipboardImage(options?: {
 	let image: ClipboardImage | null | undefined;
 
 	if (platform === "linux") {
-		const wsl = isWSL(env);
+		const wsl = isWSL(platform, env);
 		if (isWaylandSession(env) || wsl) {
 			image = await readClipboardImageViaWlPaste();
 		}

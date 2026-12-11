@@ -1,16 +1,33 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { access, chmod, type FileHandle, open, realpath, symlink } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { BACKGROUND_CONTEXT, withAbortSignal } from "@earendil-works/chord/context";
+import { BACKGROUND_CONTEXT, withAbortSignal } from "@rezalabs/chord/context";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FileError, getOrThrow, type ShellExecOptions } from "../src/env/index.ts";
 import { NodeExecutionEnv } from "../src/env/node.ts";
 
 const tempDirs: string[] = [];
 const chmodRestorePaths: string[] = [];
+
+// Creating a file symlink needs a privilege or Developer Mode on Windows; junction links only cover directories.
+function canCreateSymlink(): boolean {
+	const dir = mkdtempSync(join(tmpdir(), "pi-durable-symlink-probe-"));
+	try {
+		const target = join(dir, "target.txt");
+		writeFileSync(target, "x");
+		symlinkSync(target, join(dir, "link.txt"));
+		return true;
+	} catch {
+		return false;
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+}
+
+const SYMLINK_CAPABLE = canCreateSymlink();
 
 function createTempDir(): string {
 	const dir = join(tmpdir(), `pi-durable-env-${Date.now()}-${Math.random().toString(36).slice(2)}`);
@@ -192,41 +209,44 @@ describe("NodeExecutionEnv filesystem", () => {
 		expect(getOrThrow(await env.absolutePath(pathToFileURL(filePath).href, BACKGROUND_CONTEXT))).toBe(filePath);
 	});
 
-	it("returns fileInfo for files, directories, and symlinks without following symlinks", async () => {
-		const root = createTempDir();
-		const env = new NodeExecutionEnv({ cwd: root });
-		getOrThrow(await env.createDir("dir", { recursive: true }, BACKGROUND_CONTEXT));
-		getOrThrow(await env.writeFile("dir/file.txt", "hello", BACKGROUND_CONTEXT));
-		await symlink(join(root, "dir/file.txt"), join(root, "file-link"));
-		await symlink(join(root, "dir"), join(root, "dir-link"));
+	it.skipIf(!SYMLINK_CAPABLE)(
+		"returns fileInfo for files, directories, and symlinks without following symlinks",
+		async () => {
+			const root = createTempDir();
+			const env = new NodeExecutionEnv({ cwd: root });
+			getOrThrow(await env.createDir("dir", { recursive: true }, BACKGROUND_CONTEXT));
+			getOrThrow(await env.writeFile("dir/file.txt", "hello", BACKGROUND_CONTEXT));
+			await symlink(join(root, "dir/file.txt"), join(root, "file-link"));
+			await symlink(join(root, "dir"), join(root, "dir-link"));
 
-		expect(getOrThrow(await env.fileInfo("dir", BACKGROUND_CONTEXT))).toMatchObject({
-			name: "dir",
-			path: join(root, "dir"),
-			kind: "directory",
-		});
-		expect(getOrThrow(await env.fileInfo("dir/file.txt", BACKGROUND_CONTEXT))).toMatchObject({
-			name: "file.txt",
-			path: join(root, "dir/file.txt"),
-			kind: "file",
-			size: 5,
-		});
-		expect(getOrThrow(await env.fileInfo("file-link", BACKGROUND_CONTEXT))).toMatchObject({
-			name: "file-link",
-			path: join(root, "file-link"),
-			kind: "symlink",
-		});
-		expect(getOrThrow(await env.fileInfo("dir-link", BACKGROUND_CONTEXT))).toMatchObject({
-			name: "dir-link",
-			path: join(root, "dir-link"),
-			kind: "symlink",
-		});
-		expect(getOrThrow(await env.canonicalPath("file-link", BACKGROUND_CONTEXT))).toBe(
-			await realpath(join(root, "dir/file.txt")),
-		);
-	});
+			expect(getOrThrow(await env.fileInfo("dir", BACKGROUND_CONTEXT))).toMatchObject({
+				name: "dir",
+				path: join(root, "dir"),
+				kind: "directory",
+			});
+			expect(getOrThrow(await env.fileInfo("dir/file.txt", BACKGROUND_CONTEXT))).toMatchObject({
+				name: "file.txt",
+				path: join(root, "dir/file.txt"),
+				kind: "file",
+				size: 5,
+			});
+			expect(getOrThrow(await env.fileInfo("file-link", BACKGROUND_CONTEXT))).toMatchObject({
+				name: "file-link",
+				path: join(root, "file-link"),
+				kind: "symlink",
+			});
+			expect(getOrThrow(await env.fileInfo("dir-link", BACKGROUND_CONTEXT))).toMatchObject({
+				name: "dir-link",
+				path: join(root, "dir-link"),
+				kind: "symlink",
+			});
+			expect(getOrThrow(await env.canonicalPath("file-link", BACKGROUND_CONTEXT))).toBe(
+				await realpath(join(root, "dir/file.txt")),
+			);
+		},
+	);
 
-	it("lists symlinks as symlinks", async () => {
+	it.skipIf(!SYMLINK_CAPABLE)("lists symlinks as symlinks", async () => {
 		const root = createTempDir();
 		const env = new NodeExecutionEnv({ cwd: root });
 		getOrThrow(await env.writeFile("target.txt", "hello", BACKGROUND_CONTEXT));
@@ -707,6 +727,38 @@ describe("NodeExecutionEnv shell", () => {
 			}
 		}
 	});
+
+	// #12340: Git Bash cuts quoted arguments after about 8 KB and splits unquoted ones at newlines.
+	it.skipIf(process.platform === "win32" && !existsSync(`${process.env.ProgramFiles}\\Git\\bin\\bash.exe`))(
+		"passes Windows bash commands in an environment variable",
+		async () => {
+			const root = createTempDir();
+			let shellPath = `${process.env.ProgramFiles}\\Git\\bin\\bash.exe`;
+			const platformDescriptor = Object.getOwnPropertyDescriptor(process, "platform");
+			if (process.platform !== "win32") {
+				shellPath = join(root, "bash.exe");
+				getOrThrow(
+					await new NodeExecutionEnv({ cwd: root }).writeFile(
+						shellPath,
+						'#!/bin/sh\nprintf \'args:%s\\n\' "$1" >&2\nexec /bin/bash "$@"\n',
+						BACKGROUND_CONTEXT,
+					),
+				);
+				await chmod(shellPath, 0o755);
+				Object.defineProperty(process, "platform", { configurable: true, value: "win32" });
+			}
+			try {
+				const bashEnv = new NodeExecutionEnv({ cwd: root, shellPath });
+				const command = `printf 'START\\n'; # ${"a ".repeat(10_000)}\ntrue\nprintf '%s\\n' "\${PI_BASH_COMMAND-unset}" DONE`;
+				const collected = await collectShellOutput(bashEnv, command, { inheritEnv: false }, BACKGROUND_CONTEXT);
+				const result = getOrThrow(collected.result);
+				expect(collected.output.replace(/^args:.*\n/m, "")).toBe("START\nunset\nDONE\n");
+				expect(result.exitCode).toBe(0);
+			} finally {
+				if (platformDescriptor) Object.defineProperty(process, "platform", platformDescriptor);
+			}
+		},
+	);
 
 	it.skipIf(process.platform !== "win32")(
 		"settles after the shell exits when a detached descendant retains inherited stdio",

@@ -78,10 +78,10 @@ import {
 	decodeLegacyToolCallReasoningDetail,
 	decodeThinkingSignature,
 	encodeThinkingSignature,
-	isOpenAIReasoningDetail,
 	OPENAI_COMPLETIONS_REASONING_FIELDS,
 	type OpenAICompletionsReasoningField,
 	type OpenAIReasoningDetail,
+	parseOpenAIReasoningDetail,
 } from "./openai-completions-reasoning.ts";
 import { clampOpenAIPromptCacheKey } from "./openai-prompt-cache.ts";
 import {
@@ -543,8 +543,9 @@ export const stream: StreamFunction<"openai-completions", OpenAICompletionsOptio
 
 					const reasoningDetails = (choice.delta as { reasoning_details?: unknown }).reasoning_details;
 					if (Array.isArray(reasoningDetails)) {
-						for (const detail of reasoningDetails) {
-							if (!isOpenAIReasoningDetail(detail)) continue;
+						for (const rawDetail of reasoningDetails) {
+							const detail = parseOpenAIReasoningDetail(rawDetail);
+							if (!detail) continue;
 							ensureThinkingBlock("");
 							streamedReasoningDetails ??= [];
 							appendOpenAIReasoningDetail(streamedReasoningDetails, detail);
@@ -1314,8 +1315,17 @@ export function convertMessages(
 				content !== null &&
 				content !== undefined &&
 				(typeof content === "string" ? content.length > 0 : content.length > 0);
+			// A message cut off by output length can carry only reasoning: no text, no tool calls. When the
+			// provider replays reasoning, keep it (with empty content) instead of discarding the progress
+			// the model already made (#12880). Aborted empty responses are still dropped below.
+			const hasReasoningReplay =
+				(typeof assistantMsg.reasoning_content === "string" && assistantMsg.reasoning_content.length > 0) ||
+				(typeof assistantMsg.reasoning === "string" && assistantMsg.reasoning.length > 0) ||
+				(typeof assistantMsg.reasoning_opaque === "string" && assistantMsg.reasoning_opaque.length > 0) ||
+				(assistantMsg.reasoning_details !== undefined && assistantMsg.reasoning_details.length > 0);
 			if (!hasContent && !assistantMsg.tool_calls) {
-				continue;
+				if (!(hasReasoningReplay && msg.stopReason === "length")) continue;
+				assistantMsg.content = "";
 			}
 			params.push(assistantMsg);
 		} else if (msg.role === "toolResult") {

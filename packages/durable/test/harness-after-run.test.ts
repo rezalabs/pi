@@ -1,9 +1,9 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Draft } from "@earendil-works/chord/delta";
-import type { JsonValue } from "@earendil-works/chord/json";
-import { fauxAssistantMessage, fauxToolCall } from "@earendil-works/pi-ai";
+import type { Draft } from "@rezalabs/chord/delta";
+import type { JsonValue } from "@rezalabs/chord/json";
+import { fauxAssistantMessage, fauxToolCall } from "@rezalabs/pi-ai";
 import {
 	CompactionTask,
 	ConversationBusy,
@@ -25,8 +25,8 @@ import {
 	type Storage,
 	type TaskId,
 	type Tx,
-} from "@earendil-works/pi-durable";
-import { obj } from "@earendil-works/pi-schema";
+} from "@rezalabs/pi-durable";
+import { obj } from "@rezalabs/pi-schema";
 import { afterEach, describe, expect, it } from "vitest";
 import { endRun } from "../src/harness/live.ts";
 import { openNodeSqliteStorage } from "../src/storage/sqlite/node.ts";

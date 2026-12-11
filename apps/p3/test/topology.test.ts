@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { tmpdir } from "node:os";
 import { afterEach, describe, it } from "node:test";
-import { isChordError } from "@earendil-works/chord";
+import { isChordError } from "@rezalabs/chord";
 import {
 	BACKGROUND_CONTEXT as context,
 	Environments,

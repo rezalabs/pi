@@ -1,6 +1,6 @@
 // The Providers sheet (any owner): sign in to model providers, refresh their catalogs, sign out.
 
-import type { AuthEvent } from "@earendil-works/pi-ai";
+import type { AuthEvent } from "@rezalabs/pi-ai";
 import { BACKGROUND_CONTEXT, contribute, defineFacet, type Ref } from "@p2/app/v1";
 import {
 	CheckIcon,

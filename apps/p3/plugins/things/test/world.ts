@@ -7,7 +7,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync, type SQLOutputValue } from "node:sqlite";
-import { openNodeSqliteDatabase } from "@earendil-works/chord/sqlite/node";
+import { openNodeSqliteDatabase } from "@rezalabs/chord/sqlite/node";
 import {
 	and,
 	type ChordStore,
@@ -33,7 +33,7 @@ import {
 	str,
 } from "@earendil-works/p3/v1";
 import { ServerRuntime } from "@earendil-works/p3/v1/server";
-import { InMemoryTelemetryContext } from "@earendil-works/pi-telemetry";
+import { InMemoryTelemetryContext } from "@rezalabs/pi-telemetry";
 import { SignIns } from "../../sign-in/contract.ts";
 import thingsServer from "../server.ts";
 import { BOARD } from "./kinds.ts";

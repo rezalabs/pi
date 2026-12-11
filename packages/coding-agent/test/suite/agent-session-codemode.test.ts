@@ -1,6 +1,6 @@
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { AgentTool } from "@earendil-works/pi-agent-core";
+import type { AgentTool } from "@rezalabs/pi-agent-core";
 import {
 	type AssistantImages,
 	type ClassifierModel,
@@ -12,8 +12,8 @@ import {
 	type ImageModel,
 	type ImagesContext,
 	type TranscriptContext,
-} from "@earendil-works/pi-ai";
-import type { ToolResultMessage, Usage } from "@earendil-works/pi-ai/compat";
+} from "@rezalabs/pi-ai";
+import type { ToolResultMessage, Usage } from "@rezalabs/pi-ai/compat";
 import { Type } from "typebox";
 import { afterEach, describe, expect, it } from "vitest";
 import type { ExtensionAPI } from "../../src/core/extensions/types.ts";
@@ -291,6 +291,29 @@ describe("AgentSession codemode tool", () => {
 		await harness.session.prompt("go");
 
 		expect(resultText(codemodeResult(harness))).toContain("- Use read to examine files instead of cat or sed.");
+	});
+
+	// Regression for #12624: the recorded call list is capped so progress updates stay bounded.
+	it("caps the recorded nested calls at the core recorder limit", async () => {
+		const harness = await setup();
+		harness.setResponses([
+			fauxAssistantMessage(
+				[
+					fauxToolCall("codemode", {
+						code: `for (let i = 0; i < 300; i++) await tools.echo({ text: "x" });`,
+					}),
+				],
+				{ stopReason: "toolUse" },
+			),
+			fauxAssistantMessage("done"),
+		]);
+
+		await harness.session.prompt("go");
+
+		const result = codemodeResult(harness);
+		expect(result.isError).toBe(false);
+		const details = result.details as unknown as CodemodeToolDetails;
+		expect(details.calls).toHaveLength(256);
 	});
 
 	it("runs nested calls in parallel and returns only the script result", async () => {
@@ -786,12 +809,14 @@ describe("codemode models", () => {
 	interface ClassifyObservation {
 		baseUrl: string;
 		apiKey: string | undefined;
+		sessionId: string | undefined;
 		text: unknown;
 	}
 
 	interface ImagesObservation {
 		baseUrl: string;
 		apiKey: string | undefined;
+		sessionId: string | undefined;
 		input: ImagesContext["input"];
 		aspectRatio?: string;
 		size?: string;
@@ -816,6 +841,7 @@ describe("codemode models", () => {
 						imageRequests.push({
 							baseUrl: model.baseUrl,
 							apiKey: options?.apiKey,
+							sessionId: options?.sessionId,
 							input: context.input,
 							aspectRatio: options?.aspectRatio,
 							size: options?.size,
@@ -845,7 +871,12 @@ describe("codemode models", () => {
 						await new Promise((resolve) => setTimeout(resolve, 10));
 						active--;
 						const text = context.state.text;
-						observed.push({ baseUrl: model.baseUrl, apiKey: options?.apiKey, text });
+						observed.push({
+							baseUrl: model.baseUrl,
+							apiKey: options?.apiKey,
+							sessionId: options?.sessionId,
+							text,
+						});
 						if (text === "explode") {
 							return {
 								api: model.api,
@@ -931,9 +962,15 @@ describe("codemode models", () => {
 			probabilities: [0.9, 0.1, 0.9, 0.1, 0.9, 0.1],
 			cost: 0.001,
 		});
+		const sessionId = harness.session.sessionManager.getSessionId();
 		expect(observed).toHaveLength(6);
 		expect(
-			observed.every((entry) => entry.baseUrl === "https://classifier.test/v1" && entry.apiKey === "secret-key"),
+			observed.every(
+				(entry) =>
+					entry.baseUrl === "https://classifier.test/v1" &&
+					entry.apiKey === "secret-key" &&
+					entry.sessionId === sessionId,
+			),
 		).toBe(true);
 		// Six classifications with at most four in flight.
 		expect(maxActive()).toBe(4);
@@ -988,9 +1025,10 @@ describe("codemode models", () => {
 				'"scorer/judge" is a classifier model, not an image model. List the image models you can use with models.getAvailableOfType("image").',
 		});
 		expect(result.content[2]).toEqual({ type: "image", data: TINY_PNG_BASE64, mimeType: "image/png" });
-		expect(imageRequests.map((request) => [request.baseUrl, request.apiKey])).toEqual([
-			["https://images.test/v1", "secret-key"],
-			["https://images.test/v1", "secret-key"],
+		const sessionId = harness.session.sessionManager.getSessionId();
+		expect(imageRequests.map((request) => [request.baseUrl, request.apiKey, request.sessionId])).toEqual([
+			["https://images.test/v1", "secret-key", sessionId],
+			["https://images.test/v1", "secret-key", sessionId],
 		]);
 		expect(imageRequests[0]).toMatchObject({
 			baseUrl: "https://images.test/v1",

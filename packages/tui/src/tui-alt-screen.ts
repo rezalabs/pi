@@ -721,9 +721,10 @@ export class TuiAltScreen extends TuiBase implements ViewportTUI {
 				if (hadNonEmptyActiveSelection) this.requestRender();
 			}
 			this.lastClick = undefined;
-			return { consume: true };
+			// Do the cleanup, but do not consume: listeners registered later (extensions) also need focus events (#12938).
+			return undefined;
 		}
-		if (data === FOCUS_IN) return { consume: true };
+		if (data === FOCUS_IN) return undefined;
 
 		const wheelEvent = this.parseWheelEvent(data);
 		if (wheelEvent) {
@@ -1036,7 +1037,9 @@ export class TuiAltScreen extends TuiBase implements ViewportTUI {
 			button: Number.parseInt(match[1], 10),
 			x: Number.parseInt(match[2], 10) - 1,
 			y: Number.parseInt(match[3], 10) - 1,
-			release: match[4] === "m",
+			// WindTerm sends drag motion with a lowercase "m" but the motion bit (32) set; only a
+			// terminator "m" without the motion bit is a release (#12840).
+			release: match[4] === "m" && !(Number.parseInt(match[1], 10) & 32),
 		};
 	}
 

@@ -1,102 +1,65 @@
-# Contributing to pi
+# Contributing to @rezalabs/pi
 
-This guide exists to save both sides time.
+This repository is a maintained fork of [earendil-works/pi](https://github.com/earendil-works/pi), based on upstream `v1.7.0`. It exists to keep a stable, lightweight coding-agent harness: genuine bug fixes are selectively backported from upstream, and upstream features are not adopted by default. Read the fork scope and principles in [README.md](README.md#about-this-fork) and the full project rules in [AGENTS.md](AGENTS.md) before changing code; AGENTS.md is the authoritative guide for both humans and coding agents.
 
-## Philosophy
+## The one rule
 
-First things first: **pi's core is minimal**.
+Understand your change end to end: what it does, why it is needed, what it interacts with, and how it was verified. If you cannot explain that, do not submit it. Using an agent to write code is fine; submitting output you have not reviewed is not. Run agents from the repository root so they pick up `AGENTS.md`.
 
-If your feature does not belong in the core, it should be an extension. PRs that bloat the core will likely be rejected.
+## Scope and acceptance criteria
 
-Pi's core exists to be minimal and to be extensible so that it can be influenced and manipulated by extensions.  Even hook points for extensions however should be well considered and discussed to avoid adding unmaintainable bloat and complex interactions.
+A change belongs here when it meets at least one of these bars:
 
-## The One Rule
+- It fixes a confirmed bug that affects this fork's code, with a reproduction or code-level evidence.
+- It improves reliability, safety, or maintainability without changing intended behavior.
+- It is a selective backport of an upstream fix that passes the procedure in [AGENTS.md](AGENTS.md#upstream-tracking-and-backports).
 
-**You must understand your code.** If you cannot explain what your changes do and how they interact with the rest of the system, your PR will be closed.
+Changes are likely to be declined when they:
 
-Using AI to write code is fine. Submitting AI-generated slop without understanding it is not.
+- Add a new feature, provider surface, or configuration option without a concrete need in this fork.
+- Change intended upstream behavior, prompts, or UX beyond what a proven fix requires.
+- Add a dependency (see the dependency rules in AGENTS.md) or a new architectural layer without demonstrating that existing code cannot do the job.
+- Promote external services, brands, or upstream programs inside the product.
 
-If you use an agent, run it from the `pi` root directory so it picks up `AGENTS.md` automatically. Your agent must follow the rules and guidelines in that file.
+When in doubt, open an issue first: describe the problem, evidence, and the smallest complete fix you propose. Short, concrete, reproducible reports get reviewed; speculation gets questions.
 
-## Contribution Gate
-
-All issues and PRs from new contributors are auto-closed by default.
-
-Issues submitted Friday through Sunday are not guaranteed to be reviewed.  If something is urgent, ask on Discord: https://discord.com/invite/3cU7Bz4UPx
-
-Maintainers review auto-closed issues daily and reopen worthwhile ones. Issues that do not meet the quality bar below will not be reopened or receive a reply.
-
-Approval happens through maintainer replies on issues:
-
-- `lgtmi`: your future issues will not be auto-closed
-- `lgtm`: your future issues and PRs will not be auto-closed
-
-The command must be at the start of the reply (optionally after one or more `@username` mentions) or at the end. `lgtmi` does not grant rights to submit PRs. Only `lgtm` grants rights to submit PRs.
-
-## Quality Bar For Issues
-
-If you open an issue, you must use one of the two GitHub issue templates.
-
-If you open an issue, keep it short, concrete, and worth reading.
-
-- Keep it concise. If it does not fit on one screen, it is too long.
-- Write in your own voice (do not use an LLM to generate text, if you must, follow up with a clearly AI labeled comment).
-- State the bug or request clearly.
-- Explain why it matters.
-- If you want to implement the change yourself, say so.
-
-If the issue is real and written well, a maintainer may reopen it or reply with `lgtmi` or `lgtm` in the command position described above.
-
-## Blocking
-
-If you ignore this document twice, or if you spam the tracker with agent-generated issues, your GitHub account will be permanently blocked.
-
-If you send a large volume of issues through automation, your GitHub account will be permanently blocked. No taksies backsies.
-
-## Before Submitting a PR
-
-Do not open a PR unless you have already been approved by a maintainer using `lgtm` in the command position described above.
-
-Before submitting a PR:
+## Setup
 
 ```bash
-npm run check
-./test.sh
+npm install --ignore-scripts   # never run lifecycle scripts on install
+npm run build                  # offline build from committed model data
+npm run check                  # lint, format, typecheck, and repo invariants
+./test.sh                      # package test suites (skips LLM-dependent tests without keys)
 ```
 
-Both must pass.
+Requires Node.js 22.19 or newer. Source-only checks must be reproducible offline: model data is committed in `packages/ai/src/providers/data/` and builds never fetch a catalog (see [Model catalog](AGENTS.md#model-catalog) in AGENTS.md).
 
-Do not edit `CHANGELOG.md`. Changelog entries are added by maintainers.
+Before running `p2` (under `apps/`, outside the fork's published scope), build the env daemon as documented in AGENTS.md; most contributors only need `packages/*`.
 
-If you are adding a new provider to `packages/ai`, see `AGENTS.md` for required tests.
+## Working conventions
 
-## Questions?
+The binding rules live in [AGENTS.md](AGENTS.md) (code quality, commands, git discipline, changelog format). The essentials:
 
-Ask on [Discord](https://discord.com/invite/nKXTsAcmbT).
+- Run `npm run check` after code changes (not docs-only changes) and fix every finding.
+- Run the targeted tests for what you touched; run `./test.sh` for broad changes. Never weaken a passing test to make a change pass; update a test only when its expected behavior intentionally changed.
+- Never run `npm test` at the root or the full vitest suite directly; use `./test.sh` or package-scoped runs (AGENTS.md lists the exact commands).
+- Add or update tests for new behavior and for every bug fix (a regression test that fails without the fix).
+- Update the affected package's `CHANGELOG.md` under `## [Unreleased]` for any user-visible change. Released sections are immutable.
+- Keep changes surgical and separate from refactors. Do not rename unrelated code, reformat untouched files, or bundle unrelated fixes into one change.
+- Stage and commit only your own files with explicit paths; never `git add -A`. Multiple agents may share this checkout.
 
-## FAQ
+## Model catalog changes
 
-### Why are new issues and PRs auto-closed?
+Provider/model data is generated into `packages/ai/src/providers/data/` and the typed wrappers in `packages/ai/src/providers/*.models.ts`. Never edit generated files by hand. Regenerate with `npm run generate:models` (or `npm run hydrate:model-data` for data only), review the diff, and commit the result together with the catalog definition change in `packages/ai/catalog/`. Details: [AGENTS.md](AGENTS.md#model-catalog).
 
-pi receives more issues than the maintainers can responsibly review in real time. Many reports do not meet the quality bar in this guide or do not follow CONTRIBUTING.md. Some are slung at the repository mindlessly via an agent instead of being reviewed and shaped by the person submitting them. Auto-closing creates a buffer so maintainers can review the tracker on their own schedule and reopen the issues that meet the quality bar.
+## Upstream backports
 
-### Why are weekend issues lower priority?
+Upstream fixes do not land here by merging upstream. Each candidate is verified against this fork's code first, backported surgically, and validated with tests. The full inventory, exclusion list, and procedure are in [AGENTS.md](AGENTS.md#upstream-tracking-and-backports). If your change is a backport, say which upstream issue/commit it corresponds to and what you verified.
 
-We triage the tracker during working hours. That means more issues can accumulate over the weekend. Anything submitted Friday through Sunday may be missed or given lower priority in the Monday review queue. If a problem is urgent, ask on Discord and include the short version, a repro, and the relevant logs.
+## Releases
 
-### Why do some issues get no reply?
+Versioning is lockstep across all published packages, driven by `scripts/release.mjs` and the `publish.yml` workflow on tags. Maintainers follow the release section in [AGENTS.md](AGENTS.md#releasing); contributors do not cut releases.
 
-A reply is maintenance work too. Low-signal issues, unclear reports, duplicates, and issues that do not follow this guide may be closed without discussion. This keeps time available for reproducible bugs, thoughtful requests, and contributors who have done the work to make their report actionable.
+## Security
 
-### Why not let AI triage everything?
-
-AI can help group duplicates, summarize reports, and spot missing information. It is not trusted to make final maintainer decisions. Polished AI-generated issues can still be wrong, misleading, or expensive to investigate. Human review remains the final gate.
-
-### Is this hostile to contributors?
-
-No. It is a guardrail against burnout and tracker spam. Short, concrete, reproducible issues are welcome. Thoughtful contributions are welcome. Automated slop, entitlement, and large volumes of low-effort reports are not.
-
-## Where can I learn about plans?
-
-Earendil uses RFCs to discuss larger changes.  Not all of them are public, but
-quite a few are.  They can be found at [rfc.earendil.com](https://rfc.earendil.com/keyword/pi).
+Report vulnerabilities privately per [SECURITY.md](SECURITY.md). Do not open public issues for security-sensitive reports.

@@ -1,4 +1,5 @@
-import { homedir } from "os";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "fs";
+import { homedir, tmpdir } from "os";
 import { join, resolve } from "path";
 import { describe, expect, it } from "vitest";
 import type { ResourceDiagnostic } from "../src/core/diagnostics.ts";
@@ -39,6 +40,42 @@ describe("skills", () => {
 			expect(skills[0].description).toBe("A valid skill for testing purposes.");
 			expect(skills[0].sourceInfo.source).toBe("test");
 			expect(diagnostics).toHaveLength(0);
+		});
+
+		it("warns when an ignore file cannot be read", () => {
+			const dir = mkdtempSync(join(tmpdir(), "pi-skills-ignore-"));
+			try {
+				mkdirSync(join(dir, "my-skill"));
+				writeFileSync(
+					join(dir, "my-skill", "SKILL.md"),
+					"---\nname: my-skill\ndescription: Test skill.\n---\nBody.\n",
+				);
+				// A directory named .gitignore makes the ignore-file read fail.
+				mkdirSync(join(dir, ".gitignore"));
+				const { skills, diagnostics } = loadSkillsFromDir({ dir, source: "test" });
+				expect(skills.map((s) => s.name)).toContain("my-skill");
+				expect(diagnostics).toContainEqual(
+					expect.objectContaining({ type: "warning", path: join(dir, ".gitignore") }),
+				);
+			} finally {
+				rmSync(dir, { recursive: true, force: true });
+			}
+		});
+
+		// Regression for #12646: ignore files inside `.agents/skills` must not hide skills.
+		it("loads skills from an .agents/skills root even when a .gitignore matches everything", () => {
+			const agentsRoot = mkdtempSync(join(tmpdir(), "pi-agents-skills-"));
+			try {
+				const skillsDir = join(agentsRoot, ".agents", "skills");
+				mkdirSync(join(skillsDir, "demo"), { recursive: true });
+				writeFileSync(join(skillsDir, "demo", "SKILL.md"), "---\nname: demo\ndescription: Demo skill.\n---\n");
+				writeFileSync(join(skillsDir, ".gitignore"), "*\n");
+				const { skills, diagnostics } = loadSkillsFromDir({ dir: skillsDir, source: "test" });
+				expect(skills.map((s) => s.name)).toContain("demo");
+				expect(diagnostics).toHaveLength(0);
+			} finally {
+				rmSync(agentsRoot, { recursive: true, force: true });
+			}
 		});
 
 		it("should allow names that don't match parent directory", () => {

@@ -14,15 +14,15 @@ import {
 	type Schema,
 	type StoreSelf,
 	str,
-} from "@earendil-works/chord";
-import type { Context } from "@earendil-works/chord/context";
-import type { NativeWatchable } from "@earendil-works/chord/watch";
-import { compile, type JsonSchema, type Validator } from "@earendil-works/pi-schema";
+} from "@rezalabs/chord";
+import type { Context } from "@rezalabs/chord/context";
+import type { NativeWatchable } from "@rezalabs/chord/watch";
+import { compile, type JsonSchema, type Validator } from "@rezalabs/pi-schema";
 import type { P3Principal } from "../../app.ts";
 
 // Everything of Chord's root; the names this module defines itself (`defineFacet`, `Server`, `Session`) win over a
 // same-named export of Chord's.
-export * from "@earendil-works/chord";
+export * from "@rezalabs/chord";
 export {
 	BACKGROUND_CONTEXT,
 	type Context,
@@ -30,10 +30,10 @@ export {
 	withAbortSignal,
 	/** A child of a context with its own `cancel(reason)`. */
 	withCancel,
-} from "@earendil-works/chord/context";
-export type { JsonValue } from "@earendil-works/chord/json";
+} from "@rezalabs/chord/context";
+export type { JsonValue } from "@rezalabs/chord/json";
 /** What `until` follows: a reference's state, a member, any watchable. */
-export type { NativeWatchable } from "@earendil-works/chord/watch";
+export type { NativeWatchable } from "@rezalabs/chord/watch";
 // pi-ai's types of providers and their auth, for every kind's facets (a value of them comes from `/v1/server` or
 // `/v1/worker`).
 export type {
@@ -48,7 +48,7 @@ export type {
 	OAuthAuth,
 	Provider,
 	ProviderAuth,
-} from "@earendil-works/pi-ai";
+} from "@rezalabs/pi-ai";
 // The contracts p3 promises to third-party plugins (Chord decision "The app kit, point 5"): the built-in plugins'
 // own files, re-exported; a plugin built against `/v1` keeps v1's contracts.
 export * from "../../../plugins/environments/contract.ts";

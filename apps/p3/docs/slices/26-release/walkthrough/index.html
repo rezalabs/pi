@@ -486,10 +486,10 @@ checkout resolves <code>source</code>; an install resolves <code>types</code> an
 	},
 	<span class="tk-s">"engines"</span>: { <span class="tk-s">"node"</span>: <span class="tk-s">"&gt;=24.4.0"</span> },
 	<span class="tk-s">"dependencies"</span>: {
-		<span class="tk-s">"@earendil-works/chord"</span>: <span class="tk-s">"1.5.2"</span>, <span class="tk-s">"@earendil-works/pi-schema"</span>: <span class="tk-s">"1.5.2"</span>, <span class="tk-s">"@earendil-works/pi-telemetry"</span>: <span class="tk-s">"1.5.2"</span>,
+		<span class="tk-s">"@rezalabs/chord"</span>: <span class="tk-s">"1.5.2"</span>, <span class="tk-s">"@rezalabs/pi-schema"</span>: <span class="tk-s">"1.5.2"</span>, <span class="tk-s">"@rezalabs/pi-telemetry"</span>: <span class="tk-s">"1.5.2"</span>,
 		<span class="tk-s">"esbuild"</span>: <span class="tk-s">"0.28.2"</span>, <span class="tk-s">"ws"</span>: <span class="tk-s">"8.21.0"</span>
 	},
-	<span class="tk-s">"devDependencies"</span>: { <span class="tk-s">"@earendil-works/pi-ai"</span>: <span class="tk-s">"1.5.2"</span>, <span class="tk-s">"@earendil-works/pi-durable"</span>: <span class="tk-s">"1.5.2"</span> }
+	<span class="tk-s">"devDependencies"</span>: { <span class="tk-s">"@rezalabs/pi-ai"</span>: <span class="tk-s">"1.5.2"</span>, <span class="tk-s">"@rezalabs/pi-durable"</span>: <span class="tk-s">"1.5.2"</span> }
 }</code></pre>
 <p>Why each dependency is there, although the server&#39;s bundle inlines most of it:</p>
 <table>
@@ -728,8 +728,8 @@ exit 1</code></pre>
 (<code>src/kit/{forward,contribute,info}.ts</code>, <code>src/principals.ts</code>) and writes JavaScript, <code>.d.ts</code> and <code>.d.ts.map</code> for each.
 It compiles against the workspace&#39;s sources, yet the declarations name Chord through the package, as an install
 resolves it. Part of <code>dist/api/v1/index.d.ts</code>:</p>
-<pre><code><span class="tk-k">export</span> * <span class="tk-k">from</span> <span class="tk-s">"@earendil-works/chord"</span>;
-<span class="tk-k">export</span> { BACKGROUND_CONTEXT, <span class="tk-k">type</span> <span class="tk-t">Context</span> } <span class="tk-k">from</span> <span class="tk-s">"@earendil-works/chord/context"</span>;
+<pre><code><span class="tk-k">export</span> * <span class="tk-k">from</span> <span class="tk-s">"@rezalabs/chord"</span>;
+<span class="tk-k">export</span> { BACKGROUND_CONTEXT, <span class="tk-k">type</span> <span class="tk-t">Context</span> } <span class="tk-k">from</span> <span class="tk-s">"@rezalabs/chord/context"</span>;
 <span class="tk-k">export</span> { contribute } <span class="tk-k">from</span> <span class="tk-s">"../../kit/contribute.ts"</span>;
 <span class="tk-k">export</span> { forward } <span class="tk-k">from</span> <span class="tk-s">"../../kit/forward.ts"</span>;</code></pre>
 <p>A build test checks that no emitted declaration names a path into <code>node_modules</code> or <code>packages/chord</code>. <strong>Two instances
@@ -1972,7 +1972,7 @@ from source and from the release.</p>
 <h3 id="the-error-that-hid-behind-declaration-false">The error that hid behind <code>declaration: false</code></h3>
 <p>p3&#39;s <code>tsconfig.json</code> used to set <code>declaration: false</code>. With declarations on, six exported contracts failed:</p>
 <pre class="plain"><code>plugins/sessions/contract.ts(61,14): error TS2883: The inferred type of 'Sessions' cannot be named without a
-reference to 'Method' from '../../../../node_modules/@earendil-works/chord/src/contracts/schema.ts'.</code></pre>
+reference to 'Method' from '../../../../node_modules/@rezalabs/chord/src/contracts/schema.ts'.</code></pre>
 <p>A contract&#39;s type is inferred and holds the types <code>method(...)</code> and <code>oneOf(...)</code> return. Chord declared them and did
 not export them from its entry point, so no import a consumer could write names them. A third-party plugin that emits
 declarations would hit the same error in an install. The fix is in Chord (decision F, owner: yes),

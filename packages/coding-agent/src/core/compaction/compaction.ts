@@ -5,7 +5,7 @@
  * and after compaction the session is reloaded.
  */
 
-import type { AgentMessage, StreamFn, ThinkingLevel } from "@earendil-works/pi-agent-core";
+import type { AgentMessage, StreamFn, ThinkingLevel } from "@rezalabs/pi-agent-core";
 import {
 	contentText,
 	getCurrentSystemMessage,
@@ -14,7 +14,7 @@ import {
 	type RetryPolicy,
 	retryAssistantCall,
 	uuidv7,
-} from "@earendil-works/pi-ai";
+} from "@rezalabs/pi-ai";
 import type {
 	AssistantMessage,
 	Model,
@@ -22,8 +22,8 @@ import type {
 	SystemMessage,
 	TranscriptContext,
 	Usage,
-} from "@earendil-works/pi-ai/compat";
-import { completeSimple } from "@earendil-works/pi-ai/compat";
+} from "@rezalabs/pi-ai/compat";
+import { completeSimple } from "@rezalabs/pi-ai/compat";
 import { convertToLlm } from "../messages.ts";
 import {
 	buildSessionProjection,
@@ -323,6 +323,9 @@ export function estimateTokens(message: AgentMessage): number {
 					chars += block.text.length;
 				} else if (block.type === "thinking") {
 					chars += block.thinking.length;
+					// With store:false, Responses reasoning replays only as the encrypted thinkingSignature,
+					// so size it too instead of treating a heavy reasoning step as near-empty (#12803).
+					if (block.thinking.length === 0 && block.thinkingSignature) chars += block.thinkingSignature.length;
 				} else if (block.type === "toolCall") {
 					chars += block.name.length + JSON.stringify(block.arguments).length;
 				}

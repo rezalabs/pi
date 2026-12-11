@@ -9,8 +9,8 @@ import {
 	type EntryId,
 	type EntryRecord,
 	ROOT_CONVERSATION_ID,
-} from "@earendil-works/pi-durable";
-import { bool } from "@earendil-works/pi-schema";
+} from "@rezalabs/pi-durable";
+import { bool } from "@rezalabs/pi-schema";
 import {
 	agentMessage,
 	type Ctx,

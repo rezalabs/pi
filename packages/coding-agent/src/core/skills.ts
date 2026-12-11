@@ -44,7 +44,7 @@ function prefixIgnorePattern(line: string, prefix: string): string | null {
 	return negated ? `!${prefixed}` : prefixed;
 }
 
-function addIgnoreRules(ig: IgnoreMatcher, dir: string, rootDir: string): void {
+function addIgnoreRules(ig: IgnoreMatcher, dir: string, rootDir: string, diagnostics: ResourceDiagnostic[]): void {
 	const relativeDir = relative(rootDir, dir);
 	const prefix = relativeDir ? `${toPosixPath(relativeDir)}/` : "";
 
@@ -60,7 +60,10 @@ function addIgnoreRules(ig: IgnoreMatcher, dir: string, rootDir: string): void {
 			if (patterns.length > 0) {
 				ig.add(patterns);
 			}
-		} catch {}
+		} catch (error) {
+			const message = error instanceof Error ? error.message : "failed to read ignore file";
+			diagnostics.push({ type: "warning", message, path: ignorePath });
+		}
 	}
 }
 
@@ -186,7 +189,11 @@ function loadSkillsFromDirInternal(
 
 	const root = rootDir ?? dir;
 	const ig = ignoreMatcher ?? ignore();
-	addIgnoreRules(ig, dir, root);
+	// `.agents/skills` roots contain only skills, often gitignored on purpose by their managers;
+	// ignore files there must not make skills invisible (#12646). Other roots keep honoring them.
+	const isAgentsSkillsRoot =
+		ignoreMatcher === undefined && basename(dir) === "skills" && basename(dirname(dir)) === ".agents";
+	if (!isAgentsSkillsRoot) addIgnoreRules(ig, dir, root, diagnostics);
 
 	try {
 		const entries = readdirSync(dir, { withFileTypes: true });
@@ -269,7 +276,10 @@ function loadSkillsFromDirInternal(
 			}
 			diagnostics.push(...result.diagnostics);
 		}
-	} catch {}
+	} catch (error) {
+		const message = error instanceof Error ? error.message : "failed to load skills from directory";
+		diagnostics.push({ type: "warning", message, path: dir });
+	}
 
 	return { skills, diagnostics };
 }
@@ -333,8 +343,8 @@ function loadSkillFromFile(
 
 	return {
 		skill: {
-			name,
-			description,
+			name: copyString(name),
+			description: copyString(description),
 			filePath,
 			baseDir: skillDir,
 			sourceInfo: createSkillSourceInfo(filePath, skillDir, source),
@@ -342,6 +352,12 @@ function loadSkillFromFile(
 		},
 		diagnostics,
 	};
+}
+
+// V8 keeps long substrings as slices of their parent, so a parsed name or description would keep the
+// whole SKILL.md alive for as long as the skill lives (#12649). Slicing a concatenation forces a flat copy.
+function copyString(value: string): string {
+	return ` ${value}`.slice(1);
 }
 
 /**

@@ -20,8 +20,12 @@ export interface ClientAttribution {
 	categories?: string[];
 }
 
-/** pi's attribution, used by pi-agent-core, pi-durable, and the coding agent. */
-export const PI_ATTRIBUTION: ClientAttribution = { name: "pi", url: "https://pi.dev", categories: ["cli-agent"] };
+/** pi's attribution, used by pi-agent-core, pi-durable, and the coding agent. The URL acknowledges the upstream project this fork derives from. */
+export const PI_ATTRIBUTION: ClientAttribution = {
+	name: "pi",
+	url: "https://github.com/rezalabs/pi",
+	categories: ["cli-agent"],
+};
 
 /**
  * How pi-ai identifies the calling app to providers. Every field is optional; absent fields use pi-ai's defaults:

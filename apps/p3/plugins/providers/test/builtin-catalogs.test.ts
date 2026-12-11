@@ -1,4 +1,4 @@
-// The built-in provider types' catalogs (`builtin-catalogs.ts`) against a fake pi.dev, with the login's models: every
+// The built-in provider types' catalogs (`builtin-catalogs.ts`) against a fake the catalog service, with the login's models: every
 // built-in type but Radius requests its catalog once at the start, as the bundled pi-ai, without `?types`; a newer
 // catalog's model reaches a login of the type (its `login` and its `catalog`) with the shipped endpoint and headers, an
 // older one doesn't; a reload starts the types again from their stored catalogs: one checked a moment ago requests
@@ -37,7 +37,7 @@ const SHIPPED = builtinProviders()
 	.getModels()[0]!;
 
 /** A model the shipped data doesn't have. */
-const NEWER = { ...SHIPPED, id: "claude-from-pi-dev", name: "Claude from pi.dev" };
+const NEWER = { ...SHIPPED, id: "claude-from-pi-dev", name: "Claude from the catalog service" };
 
 /** A Last-Modified after the shipped data's date, and one before it. */
 const AFTER = new Date((getBuiltinModelDataGeneratedAt() ?? 0) + 86_400_000).toUTCString();
@@ -53,7 +53,7 @@ afterEach(async () => {
 	fake = undefined;
 });
 
-/** A host whose types request their catalogs at a fake pi.dev, `answer` for Anthropic's; an Anthropic login there. */
+/** A host whose types request their catalogs at a fake the catalog service, `answer` for Anthropic's; an Anthropic login there. */
 async function served(answer: Parameters<FakePiDev["answer"]>[1]) {
 	fake = await fakePiDev();
 	fake.answer("anthropic", answer);
@@ -193,7 +193,7 @@ describe("the built-in types' catalogs", () => {
 		assert.ok((await models((ids) => ids.includes(NEWER.id))).catalog.includes(NEWER.id));
 	});
 
-	it("keep the stored entry when pi.dev fails, its retry a quarter of an hour away after a reload (Astra)", async () => {
+	it("keep the stored entry when the catalog service fails, its retry a quarter of an hour away after a reload (Astra)", async () => {
 		let failing = false;
 		const { world, stored, status } = await served(() =>
 			failing

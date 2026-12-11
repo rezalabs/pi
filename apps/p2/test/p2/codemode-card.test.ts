@@ -3,11 +3,11 @@
 // in its turn's activity sheet) and in the TUI's card.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { AssistantMessage, ToolResultMessage } from "@earendil-works/pi-ai";
-import { fauxAssistantMessage } from "@earendil-works/pi-ai/providers/faux";
-import type { ConversationView, EntryId, LiveState } from "@earendil-works/pi-durable";
-import type { CodemodeToolDetails } from "@earendil-works/pi-durable/codemode";
-import { stripTerminalSequences } from "@earendil-works/pi-tui";
+import type { AssistantMessage, ToolResultMessage } from "@rezalabs/pi-ai";
+import { fauxAssistantMessage } from "@rezalabs/pi-ai/providers/faux";
+import type { ConversationView, EntryId, LiveState } from "@rezalabs/pi-durable";
+import type { CodemodeToolDetails } from "@rezalabs/pi-durable/codemode";
+import { stripTerminalSequences } from "@rezalabs/pi-tui";
 import { scriptCalls } from "../../plugins/codemode/nested.ts";
 import { transcriptComponent } from "../../src/tui/messages.ts";
 import { buildTranscript, type ToolView } from "../../src/web/transcript.ts";

@@ -1,6 +1,6 @@
-import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
-import type { Op } from "@earendil-works/chord/delta";
-import type { JsonValue } from "@earendil-works/chord/json";
+import { BACKGROUND_CONTEXT } from "@rezalabs/chord/context";
+import type { Op } from "@rezalabs/chord/delta";
+import type { JsonValue } from "@rezalabs/chord/json";
 import { idFromNumber } from "../ids.ts";
 import {
 	type ConversationId,

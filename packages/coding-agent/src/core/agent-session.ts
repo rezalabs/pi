@@ -31,8 +31,8 @@ import {
 	runToolCall,
 	type StreamFn,
 	type ThinkingLevel,
-} from "@earendil-works/pi-agent-core";
-import { contentText, getCurrentSystemMessage, getCurrentTools, retryDelayMs } from "@earendil-works/pi-ai";
+} from "@rezalabs/pi-agent-core";
+import { contentText, getCurrentSystemMessage, getCurrentTools, retryDelayMs } from "@rezalabs/pi-ai";
 import type {
 	AssistantMessage,
 	AuthResult,
@@ -44,7 +44,7 @@ import type {
 	ToolResultMessage,
 	Usage,
 	UserMessage,
-} from "@earendil-works/pi-ai/compat";
+} from "@rezalabs/pi-ai/compat";
 import {
 	clampThinkingLevel,
 	cleanupSessionResources,
@@ -56,7 +56,7 @@ import {
 	type RetryCallbacks,
 	resetApiProviders,
 	streamSimple,
-} from "@earendil-works/pi-ai/compat";
+} from "@rezalabs/pi-ai/compat";
 import { getThemeByName, theme } from "../modes/interactive/theme/theme.ts";
 import { stripFrontmatter } from "../utils/frontmatter.ts";
 import { processImage } from "../utils/image-process.ts";
@@ -64,7 +64,6 @@ import { sleep } from "../utils/sleep.ts";
 import { normalizeToolResultImages } from "../utils/tool-result-images.ts";
 import { formatNoApiKeyFoundMessage, formatNoModelSelectedMessage } from "./auth-guidance.ts";
 import { type BashResult, executeBashWithOperations } from "./bash-executor.ts";
-import { generateBugReportSummary } from "./bug-report.ts";
 import type { CacheWarmer, CacheWarmingStatus } from "./cache-warmer.ts";
 import {
 	type CompactionPreparation,
@@ -157,6 +156,7 @@ import {
 	getVirtualModelState,
 	isVirtualModel,
 	VIRTUAL_MODEL_STATE_ENTRY,
+	type VirtualModelDefinition,
 	type VirtualModelStateData,
 } from "./virtual-models.ts";
 
@@ -276,6 +276,8 @@ export interface AgentSessionConfig {
 	customTools?: ToolDefinition[];
 	/** Canonical model/auth runtime used by coding-agent internals. */
 	modelRuntime: ModelRuntime;
+	/** Virtual model registrations already applied to `modelRuntime` for this session (during extension load). Disposing removes them, restoring any they replaced (#12770). */
+	registeredVirtualModels?: VirtualModelDefinition[];
 	/** Keeps the prompt cache entry of the last session request warm. */
 	cacheWarmer?: Pick<CacheWarmer, "cancel" | "status" | "onAgentSettled" | "onModeChanged" | "onWarmed">;
 	/** Initial active built-in tool names. Default: [read, bash, edit, write] */
@@ -386,6 +388,28 @@ function estimateMessagesTokens(messages: AgentMessage[]): number {
 	return tokens;
 }
 
+/** Where the leaf moves when the tree is navigated to an entry. */
+export interface TreeNavigationTarget {
+	/** New leaf, or null for the root */
+	newLeafId: string | null;
+	/** Text of a selected user or custom message, put back in the editor */
+	editorText?: string;
+}
+
+/**
+ * Resolve where the leaf moves when navigating the tree to an entry. A user or custom message
+ * moves the leaf to its parent and returns its text for the editor; any other entry becomes the leaf.
+ */
+export function resolveTreeNavigationTarget(entry: SessionEntry): TreeNavigationTarget {
+	if (entry.type === "message" && entry.message.role === "user") {
+		return { newLeafId: entry.parentId, editorText: contentText(entry.message.content, "") };
+	}
+	if (entry.type === "custom_message") {
+		return { newLeafId: entry.parentId, editorText: contentText(entry.content, "") };
+	}
+	return { newLeafId: entry.id };
+}
+
 // ============================================================================
 // AgentSession Class
 // ============================================================================
@@ -412,6 +436,8 @@ export class AgentSession {
 	readonly settingsManager: SettingsManager;
 
 	private _scopedModels: Array<{ model: Model<any>; thinkingLevel?: ThinkingLevel }>;
+	/** Virtual model registrations this session owns; removed on dispose so a shared runtime falls back to the previous owner's (#12770). */
+	private _registeredVirtualModels: VirtualModelDefinition[] = [];
 
 	// Event subscription state
 	private _unsubscribeAgent?: () => void;
@@ -524,6 +550,7 @@ export class AgentSession {
 		this.sessionManager = config.sessionManager;
 		this.settingsManager = config.settingsManager;
 		this._scopedModels = config.scopedModels ?? [];
+		this._registeredVirtualModels = [...(config.registeredVirtualModels ?? [])];
 		this._resourceLoader = config.resourceLoader;
 		this._customTools = config.customTools ?? [];
 		this._cwd = config.cwd;
@@ -1489,6 +1516,12 @@ export class AgentSession {
 			// Dispose must succeed even if an abort hook throws.
 		}
 
+		// Restore virtual models this session replaced on a shared runtime before its routes go stale (#12770).
+		for (const definition of this._registeredVirtualModels) {
+			this._modelRuntime.removeVirtualModelRegistration(definition);
+		}
+		this._registeredVirtualModels = [];
+
 		this._extensionRunner.invalidate(
 			"This extension ctx is stale after session replacement or reload. Do not use a captured pi or command ctx after ctx.newSession(), ctx.fork(), ctx.switchSession(), or ctx.reload(). For newSession, fork, and switchSession, move post-replacement work into withSession and use the ctx passed to withSession. For reload, do not use the old ctx after await ctx.reload().",
 		);
@@ -1953,26 +1986,28 @@ export class AgentSession {
 	 * Start a run from a user or custom message. The session counts as busy from here on, so
 	 * messages sent while before_agent_start handlers run are queued into this run instead of
 	 * starting another, and an abort requested meanwhile aborts the run as soon as it exists.
-	 * @param onStarted Called once the run's messages are prepared, before the first request.
+	 * @param onStarted Called as soon as the run is accepted, before its messages are prepared.
 	 */
 	private async _startRun(trigger: BeforeAgentStartTrigger, onStarted?: () => void): Promise<void> {
 		this._isAgentRunActive = true;
 		this._agentRunAbortRequested = false;
+		// Acknowledge acceptance before preparing the run: pre-run compaction can take longer than an
+		// RPC client's response timeout, and "started" only promises acceptance (#12927). If preparation
+		// then fails, the catch below still emits agent_settled so the caller can stop waiting.
+		onStarted?.();
 		let messages: AgentMessage[];
 		try {
 			messages = await this._prepareRun(trigger);
 		} catch (error) {
-			this._isAgentRunActive = false;
 			this._flushPendingBashMessages();
 			this._flushPendingCustomMessages();
-			this._resolveIdleWaitIfIdle();
+			await this._emitAgentSettled();
 			throw error;
 		}
 		// Messages held while the run was starting go before its starting messages, as they would
 		// have while idle. No run exists yet, so they cannot split a tool call from its result.
 		this._flushPendingBashMessages();
 		this._flushPendingCustomMessages();
-		onStarted?.();
 
 		// Compaction before the prompt may have scheduled a retry; the new prompt replaces it.
 		this._failedResponse = undefined;
@@ -1982,14 +2017,22 @@ export class AgentSession {
 		this._pendingToolNames.clear();
 		try {
 			await this.agent.prompt(messages);
-			while (!this._agentRunAbortRequested) {
-				if (await this._handlePostAgentRun()) {
-					if (this._agentRunAbortRequested) break;
+			while (true) {
+				if (this._agentRunAbortRequested) {
+					// Messages queued before the abort are separate instructions the user already sent:
+					// run them instead of leaving them stuck in the queue (#12793).
+					if (!this.agent.hasQueuedMessages()) break;
+					this._agentRunAbortRequested = false;
 					await this.agent.continue();
 					continue;
 				}
-				if (this._agentRunAbortRequested || !(await this._runBeforeSettleBoundary())) break;
-				if (this._agentRunAbortRequested) break;
+				if (await this._handlePostAgentRun()) {
+					await this.agent.continue();
+					continue;
+				}
+				if (this._agentRunAbortRequested) continue;
+				if (!(await this._runBeforeSettleBoundary())) break;
+				if (this._agentRunAbortRequested) continue;
 				await this.agent.continue();
 			}
 		} finally {
@@ -2169,7 +2212,8 @@ export class AgentSession {
 	 * Send a prompt to the agent.
 	 * - Handles extension commands (registered via pi.registerCommand) immediately, even during streaming
 	 * - Expands file-based prompt templates by default
-	 * - During streaming, queues via steer() or followUp() based on streamingBehavior option
+	 * - During streaming, queues via steer() or followUp() based on streamingBehavior option,
+	 *   also when another prompt starts a run while this one is being prepared
 	 * - Validates model and API key before sending (when not streaming)
 	 * @throws Error if streaming and no streamingBehavior specified
 	 * @throws Error if no model selected or no API key available (when not streaming)
@@ -2199,22 +2243,42 @@ export class AgentSession {
 		}
 
 		// Reserve the context through async input hooks and auth checks so tree navigation cannot
-		// start meanwhile (#9154). _startRun marks the run active synchronously, so there is no gap.
+		// start meanwhile (#9154).
 		this._promptPreflightCount++;
-		let trigger: BeforeAgentStartTrigger | undefined;
+		let prepared: { text: string; images: ImageContent[] | undefined } | undefined;
 		try {
-			trigger = await this._preparePrompt(text, options);
+			prepared = await this._preparePrompt(text, options);
+			if (!prepared) return;
+			// A prompt sent while a run streams is queued into it, without requiring a model and auth.
+			if (this.isStreaming) {
+				await this._queuePrompt(prepared.text, prepared.images, options);
+				return;
+			}
+			await this._validateModelAndAuth();
 		} finally {
 			this._promptPreflightCount--;
 		}
-		if (trigger) await this._startRun(trigger, () => preflightResult?.("started"));
+		// Check again: validating auth and returning from the awaits above yield, so a prompt sent in
+		// the same tick may have started a run meanwhile (#12186). Starting a second run would fail in
+		// agent.prompt() after before_agent_start ran and nextTurn messages were consumed. No await
+		// separates this check from _startRun marking the run active, so only one prompt can start.
+		if (this.isStreaming) {
+			await this._queuePrompt(prepared.text, prepared.images, options);
+			return;
+		}
+		await this._startRun({ messageType: "user", prompt: prepared.text, images: prepared.images }, () =>
+			preflightResult?.("started"),
+		);
 	}
 
 	/**
-	 * Run input hooks, expand templates, queue while streaming, and validate model and auth.
-	 * Returns the run trigger, or undefined when the prompt was handled or queued.
+	 * Run input hooks and expand skills and templates.
+	 * Returns the expanded prompt, or undefined when an input handler handled it.
 	 */
-	private async _preparePrompt(text: string, options?: PromptOptions): Promise<BeforeAgentStartTrigger | undefined> {
+	private async _preparePrompt(
+		text: string,
+		options?: PromptOptions,
+	): Promise<{ text: string; images: ImageContent[] | undefined } | undefined> {
 		const expandPromptTemplates = options?.expandPromptTemplates ?? true;
 		const preflightResult = options?.preflightResult;
 
@@ -2238,23 +2302,11 @@ export class AgentSession {
 			expandedText = expandPromptTemplate(expandedText, [...this.promptTemplates]);
 		}
 
-		// If streaming, queue via steer() or followUp() based on option
-		if (this.isStreaming) {
-			if (!options?.streamingBehavior) {
-				throw new Error(
-					"Agent is already processing. Specify streamingBehavior ('steer' or 'followUp') to queue the message.",
-				);
-			}
-			if (options.streamingBehavior === "followUp") {
-				await this._queueFollowUp(expandedText, currentImages);
-			} else {
-				await this._queueSteer(expandedText, currentImages);
-			}
-			preflightResult?.("queued");
-			return undefined;
-		}
+		return { text: expandedText, images: currentImages };
+	}
 
-		// Validate model
+	/** Throw when no model is selected or its provider has no usable auth. */
+	private async _validateModelAndAuth(): Promise<void> {
 		if (!this.model) {
 			throw new Error(formatNoModelSelectedMessage());
 		}
@@ -2273,8 +2325,25 @@ export class AgentSession {
 			}
 			throw new Error(formatNoApiKeyFoundMessage(this.model.provider));
 		}
+	}
 
-		return { messageType: "user", prompt: expandedText, images: currentImages };
+	/** Queue an expanded prompt into the active run by its streamingBehavior; throws without one. */
+	private async _queuePrompt(
+		text: string,
+		images: ImageContent[] | undefined,
+		options: PromptOptions | undefined,
+	): Promise<void> {
+		if (!options?.streamingBehavior) {
+			throw new Error(
+				"Agent is already processing. Specify streamingBehavior ('steer' or 'followUp') to queue the message.",
+			);
+		}
+		if (options.streamingBehavior === "followUp") {
+			await this._queueFollowUp(text, images);
+		} else {
+			await this._queueSteer(text, images);
+		}
+		options.preflightResult?.("queued");
 	}
 
 	/**
@@ -2662,7 +2731,11 @@ export class AgentSession {
 		}
 
 		const previousModel = this.model;
-		const thinkingLevel = this._getThinkingLevelForModelSwitch(model);
+		// A scoped model's own thinking level applies however the switch happens, as cycling already did (#12833).
+		const scopedThinkingLevel = this._scopedModels.find((scoped) =>
+			modelsAreEqual(scoped.model, model),
+		)?.thinkingLevel;
+		const thinkingLevel = this._getThinkingLevelForModelSwitch(model, scopedThinkingLevel);
 		this.agent.state.model = model;
 		this.sessionManager.appendModelChange(model.provider, model.id);
 		if (options.persist) {
@@ -3652,10 +3725,15 @@ export class AgentSession {
 					this._refreshCurrentModelFromRegistry();
 				},
 				registerVirtualModel: (definition) => {
+					this._registeredVirtualModels.push(definition);
 					this._modelRuntime.registerVirtualModel(definition);
 					this._refreshCurrentModelFromRegistry();
 				},
 				unregisterVirtualModel: (provider, id) => {
+					const index = this._registeredVirtualModels.findLastIndex(
+						(definition) => definition.provider === provider && definition.id === id,
+					);
+					if (index !== -1) this._registeredVirtualModels.splice(index, 1);
 					this._modelRuntime.unregisterVirtualModel(provider, id);
 					this._refreshCurrentModelFromRegistry();
 				},
@@ -4150,9 +4228,15 @@ export class AgentSession {
 		}
 
 		const oldLeafId = this.sessionManager.getLeafId();
+		const targetEntry = this.sessionManager.getEntry(targetId);
+		if (!targetEntry) {
+			throw new Error(`Entry ${targetId} not found`);
+		}
+		const { newLeafId, editorText } = resolveTreeNavigationTarget(targetEntry);
 
-		// No-op if already at target
-		if (targetId === oldLeafId) {
+		// No-op only when the selected entry is the leaf and stays the leaf. A user or custom message at the
+		// leaf moves it to the parent; one whose parent is the leaf still returns its text for the editor.
+		if (targetId === oldLeafId && newLeafId === targetId) {
 			return { cancelled: false };
 		}
 
@@ -4161,16 +4245,12 @@ export class AgentSession {
 			throw new Error("No model available for summarization");
 		}
 
-		const targetEntry = this.sessionManager.getEntry(targetId);
-		if (!targetEntry) {
-			throw new Error(`Entry ${targetId} not found`);
-		}
-
-		// Collect entries to summarize (from old leaf to common ancestor)
+		// Collect entries to summarize (from old leaf to the common ancestor with the new leaf). A selected
+		// user or custom message leaves the context too, so it is summarized with the rest of the branch.
 		const { entries: entriesToSummarize, commonAncestorId } = collectEntriesForBranchSummary(
 			this.sessionManager,
 			oldLeafId,
-			targetId,
+			newLeafId,
 		);
 
 		// Prepare event data - mutable so extensions can override
@@ -4259,23 +4339,6 @@ export class AgentSession {
 				summaryText = extensionSummary.summary;
 				summaryDetails = extensionSummary.details;
 				summaryUsage = extensionSummary.usage;
-			}
-
-			// Determine the new leaf position based on target type
-			let newLeafId: string | null;
-			let editorText: string | undefined;
-
-			if (targetEntry.type === "message" && targetEntry.message.role === "user") {
-				// User message: leaf = parent (null if root), text goes to editor
-				newLeafId = targetEntry.parentId;
-				editorText = contentText(targetEntry.message.content, "");
-			} else if (targetEntry.type === "custom_message") {
-				// Custom message: leaf = parent (null if root), text goes to editor
-				newLeafId = targetEntry.parentId;
-				editorText = contentText(targetEntry.content, "");
-			} else {
-				// Non-user message: leaf = selected node
-				newLeafId = targetId;
 			}
 
 			// Switch leaf (with or without summary)
@@ -4493,26 +4556,6 @@ export class AgentSession {
 	 */
 	exportToJsonl(outputPath?: string): string {
 		return exportSessionToJsonl(this.sessionManager, outputPath);
-	}
-
-	/**
-	 * Ask the current model to describe what went wrong in this session for a bug report.
-	 * Used when the user declines to share the transcript itself.
-	 */
-	async summarizeForBugReport(options: { hint?: string; signal: AbortSignal }): Promise<string> {
-		const model = this.model;
-		if (!model) {
-			throw new Error("No model selected");
-		}
-		return generateBugReportSummary({
-			...(await this._getSummarizationRequestAuth(model, options.signal)),
-			messages: this.messages,
-			hint: options.hint,
-			signal: options.signal,
-			streamFn: this.agent.streamFunction,
-			retry: this.settingsManager.getRetrySettings(),
-			sessionId: this.sessionId,
-		});
 	}
 
 	// =========================================================================

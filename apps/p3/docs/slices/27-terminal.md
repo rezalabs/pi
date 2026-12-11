@@ -252,7 +252,7 @@ packages/chord/src/node/tui/launcher.ts   + transport (decision 3; a Chord chang
 
 ```ts
 // src/api/v1/terminal.ts: @earendil-works/p3/v1/terminal
-export { TuiScope, type BridgeTerminal, type TerminalTheme } from "@earendil-works/chord/tui";
+export { TuiScope, type BridgeTerminal, type TerminalTheme } from "@rezalabs/chord/tui";
 
 /** A view of the terminal client: what one plugin shows in the frame's body. */
 export type TerminalView = {

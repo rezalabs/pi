@@ -63,7 +63,7 @@ export {
 	untilAborted,
 	type Watchable,
 	type Writable,
-} from "@earendil-works/chord";
+} from "@rezalabs/chord";
 export {
 	awaitWithContext,
 	BACKGROUND_CONTEXT,
@@ -71,9 +71,9 @@ export {
 	withAbortSignal,
 	withCancel,
 	withoutAbortSignal,
-} from "@earendil-works/chord/context";
-export type { JsonValue } from "@earendil-works/chord/json";
-export type { NativeWatchable, WatchCall, WatchHandle } from "@earendil-works/chord/watch";
+} from "@rezalabs/chord/context";
+export type { JsonValue } from "@rezalabs/chord/json";
+export type { NativeWatchable, WatchCall, WatchHandle } from "@rezalabs/chord/watch";
 export * from "../../runtime/access.ts";
 export * from "../../runtime/chord.ts";
 export * from "../../runtime/composer.ts";

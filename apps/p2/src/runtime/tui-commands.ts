@@ -13,7 +13,7 @@ import {
 	KeybindingsManager,
 	type KeyId,
 	setKeybindings,
-} from "@earendil-works/pi-tui";
+} from "@rezalabs/pi-tui";
 import {
 	builtinKeybindings,
 	DEFAULT_KEY_PLATFORM,

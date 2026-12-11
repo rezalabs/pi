@@ -10,7 +10,7 @@ import {
 	type TUI,
 	truncateToWidth,
 	visibleWidth,
-} from "@earendil-works/pi-tui";
+} from "@rezalabs/pi-tui";
 import type { RenderContext } from "../render-context.ts";
 
 export class StatusIndicator extends Loader {

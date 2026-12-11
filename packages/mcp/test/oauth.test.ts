@@ -15,6 +15,7 @@ import {
 	type OAuthClientInformationMixed,
 	type OAuthClientProvider,
 	type OAuthDiscoveryState,
+	OAuthError,
 	OAuthInsecureEndpointError,
 	OAuthIssuerMismatchError,
 	type OAuthTokens,
@@ -569,6 +570,48 @@ describe("MCP OAuth", () => {
 		expect(codes).toEqual(["matching", "omitted", "no-metadata"]);
 	});
 
+	// Regression for #12873: a failed code exchange must not invalidate stored credentials or retry the single-use code.
+	it("surfaces a failed authorization code exchange without invalidating credentials", async () => {
+		let tokenRequests = 0;
+		const origin = await listen(async (request, response) => {
+			if (request.method !== "POST") {
+				response.statusCode = 404;
+				response.end();
+				return;
+			}
+			tokenRequests++;
+			await readBody(request);
+			response.writeHead(400, { "content-type": "application/json" });
+			response.end(JSON.stringify({ error: "invalid_client", error_description: "bad client secret" }));
+		});
+		const provider = new TestOAuthProvider("http://127.0.0.1/callback");
+		provider.client = { client_id: "client" };
+		provider.tokenSet = { access_token: "working-token", token_type: "Bearer" };
+		provider.verifier = "verifier";
+		provider.discovery = {
+			authorizationServerUrl: origin,
+			authorizationServerMetadata: {
+				issuer: origin,
+				authorization_endpoint: `${origin}/authorize`,
+				token_endpoint: `${origin}/token`,
+				response_types_supported: ["code"],
+			},
+		};
+		const failure = await authorizeMcp(provider, {
+			serverUrl: `${origin}/mcp`,
+			authorizationCode: "one-time-code",
+		}).then(
+			() => null,
+			(error: unknown) => error,
+		);
+		expect(failure).toBeInstanceOf(OAuthError);
+		expect((failure as InstanceType<typeof OAuthError>).code).toBe("invalid_client");
+		expect(tokenRequests).toBe(1);
+		expect(provider.client).toEqual({ client_id: "client" });
+		expect(provider.tokenSet?.access_token).toBe("working-token");
+		expect(provider.verifier).toBe("verifier");
+	});
+
 	// #10565
 	it("stops when its signal aborts, without falling back to a redirect", async () => {
 		const stalled: string[] = [];
@@ -620,6 +663,25 @@ describe("OAuthCallbackServer pages", () => {
 			expect(await response.text()).toBe("Authorization complete. You may close this window.");
 			expect((await pending).code).toBe("abc");
 		} finally {
+			await callback.close();
+		}
+	});
+
+	it("answers 400 to a request target that is no URL", async () => {
+		const callback = await OAuthCallbackServer.listen();
+		const url = new URL(callback.redirectUrl);
+		const socket = createConnection({ host: url.hostname, port: Number(url.port) });
+		try {
+			await once(socket, "connect");
+			socket.write("GET http://[ HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n");
+			let answer = "";
+			socket.on("data", (chunk: Buffer) => {
+				answer += chunk.toString("utf8");
+			});
+			await once(socket, "end");
+			expect(answer.split("\r\n")[0]).toBe("HTTP/1.1 400 Bad Request");
+		} finally {
+			socket.destroy();
 			await callback.close();
 		}
 	});

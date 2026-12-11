@@ -6,16 +6,16 @@ import { createInMemoryModelRegistry, createModelRegistry, getModelRuntime } fro
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { AgentMessage, AgentTool } from "@earendil-works/pi-agent-core";
-import { Agent } from "@earendil-works/pi-agent-core";
+import type { AgentMessage, AgentTool } from "@rezalabs/pi-agent-core";
+import { Agent } from "@rezalabs/pi-agent-core";
 import type {
 	FauxModelDefinition,
 	FauxProviderRegistration,
 	FauxResponseStep,
 	Model,
 	ToolResultMessage,
-} from "@earendil-works/pi-ai/compat";
-import { registerFauxProvider, streamSimple } from "@earendil-works/pi-ai/compat";
+} from "@rezalabs/pi-ai/compat";
+import { registerFauxProvider, streamSimple } from "@rezalabs/pi-ai/compat";
 import { AgentSession, type AgentSessionEvent } from "../../src/core/agent-session.ts";
 import { AuthStorage } from "../../src/core/auth-storage.ts";
 import type { ExtensionRunner, ExtensionUIContext } from "../../src/core/extensions/index.ts";
@@ -148,7 +148,34 @@ function createTempDir(): string {
 	return tempDir;
 }
 
+// Provider credentials from the host environment (for example a locally exported
+// DEEPSEEK_API_KEY) would configure real providers on top of the faux provider,
+// so tests that list models see hundreds of extra entries. Clear credential-like
+// variables for the lifetime of a harness, like test.sh's empty environment does.
+function clearProviderEnvKeys(): Map<string, string> {
+	const saved = new Map<string, string>();
+	for (const key of Object.keys(process.env)) {
+		const value = process.env[key];
+		if (!value) continue;
+		if (
+			key === "GOOGLE_APPLICATION_CREDENTIALS" ||
+			/(_API_KEY|_AUTH_TOKEN|_ACCESS_TOKEN|_API_TOKEN|_ACCESS_KEY|_SECRET|_PASSWORD)$/.test(key)
+		) {
+			saved.set(key, value);
+			process.env[key] = "";
+		}
+	}
+	return saved;
+}
+
+function restoreProviderEnvKeys(saved: Map<string, string>): void {
+	for (const [key, value] of saved) {
+		process.env[key] = value;
+	}
+}
+
 export async function createHarness(options: HarnessOptions = {}): Promise<Harness> {
+	const savedEnvKeys = clearProviderEnvKeys();
 	const tempDir = createTempDir();
 	const fauxProvider: FauxProviderRegistration = registerFauxProvider({
 		provider: options.provider,
@@ -270,6 +297,7 @@ export async function createHarness(options: HarnessOptions = {}): Promise<Harne
 		cleanup() {
 			session.dispose();
 			fauxProvider.unregister();
+			restoreProviderEnvKeys(savedEnvKeys);
 			if (existsSync(tempDir)) {
 				rmSync(tempDir, { recursive: true });
 			}

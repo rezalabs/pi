@@ -3,7 +3,7 @@
  * execute.lazy.ts so the sandbox runtime only loads when a script runs.
  */
 
-import type { AgentTool, AgentToolCallOutcome, AgentToolResult } from "@earendil-works/pi-agent-core";
+import type { AgentTool, AgentToolCallOutcome, AgentToolResult } from "@rezalabs/pi-agent-core";
 import type {
 	AnyModel,
 	ClassifierContext,
@@ -14,7 +14,7 @@ import type {
 	ModelTypeMap,
 	TextContent,
 	Usage,
-} from "@earendil-works/pi-ai";
+} from "@rezalabs/pi-ai";
 import {
 	type CodemodeOutputItem,
 	type CodemodeResult,
@@ -24,9 +24,10 @@ import {
 	parseCodemodeSource,
 	renderToolSample,
 	toCodemodeIdentifier,
-} from "@earendil-works/pi-codemode";
+} from "@rezalabs/pi-codemode";
 import { getCodemodeWorkerSpecifier, getQuickJSWasmPath } from "../../config.ts";
 import type { ExtensionToolContext, ToolNamespace } from "../../core/extensions/types.ts";
+import { NESTED_CALL_LIMITS } from "../../core/nested-tool-calls.ts";
 import type { SessionEntry } from "../../core/session-manager.ts";
 import { formatSize, sliceHead, sliceTail } from "../../core/tools/truncate.ts";
 import { combineUsage } from "../../core/usage-totals.ts";
@@ -405,12 +406,18 @@ function joinAdjacentText(items: (TextContent | ImageContent)[]): (TextContent |
 	return joined;
 }
 
-function formatCallSummary(calls: readonly CodemodeNestedCall[]): string {
-	if (calls.length === 0) return "No tool calls were made.";
-	return `Tool calls made before the failure (they are not undone): ${calls.map((call) => `${call.name} (${call.status})`).join(", ")}`;
+function formatCallSummary(calls: readonly CodemodeNestedCall[], omittedCalls = 0): string {
+	if (calls.length === 0 && omittedCalls === 0) return "No tool calls were made.";
+	const shown = calls.map((call) => `${call.name} (${call.status})`).join(", ");
+	const omitted = omittedCalls > 0 ? `${shown ? ", " : ""}plus ${omittedCalls} more not shown` : "";
+	return `Tool calls made before the failure (they are not undone): ${shown}${omitted}`;
 }
 
-function formatError(result: Extract<CodemodeResult, { ok: false }>, calls: readonly CodemodeNestedCall[]): string {
+function formatError(
+	result: Extract<CodemodeResult, { ok: false }>,
+	calls: readonly CodemodeNestedCall[],
+	omittedCalls = 0,
+): string {
 	const { error } = result;
 	const head =
 		error.kind === "script"
@@ -420,7 +427,7 @@ function formatError(result: Extract<CodemodeResult, { ok: false }>, calls: read
 				: error.kind === "aborted"
 					? `Script aborted: ${error.message}`
 					: `Script sandbox failed: ${error.message}`;
-	return `${head}\n\n${formatCallSummary(calls)}`;
+	return `${head}\n\n${formatCallSummary(calls, omittedCalls)}`;
 }
 
 /** Write the full text output to a temp file, like bash does for truncated output. */
@@ -534,6 +541,14 @@ export async function executeCodemode(
 	const startedAt = performance.now();
 	const { code, options: sourceOptions } = parseCodemodeSource(input.code);
 	const calls: CodemodeNestedCall[] = [];
+	// Cap the recorded list like the core recorder does: a script making thousands of calls must not
+	// make every progress update (and the tool result) grow with the full history (#12624). Usage totals
+	// stay exact because they are summed outside this list.
+	let omittedCalls = 0;
+	const pushCall = (record: CodemodeNestedCall): void => {
+		if (calls.length < NESTED_CALL_LIMITS.maxCalls) calls.push(record);
+		else omittedCalls++;
+	};
 	// Usage of the script's `models.*` calls. Nested tool calls report theirs through the session.
 	let modelUsage: Usage | undefined;
 	// Images returned by `models.generateImages()`, to notice a script that never shows them.
@@ -566,7 +581,7 @@ export async function executeCodemode(
 				args: previewArgs(args),
 				status: "running",
 			};
-			calls.push(record);
+			pushCall(record);
 			publish();
 			const callStartedAt = performance.now();
 			// Only tools from ctx.tools are callable, so ctx is set here.
@@ -620,7 +635,15 @@ export async function executeCodemode(
 			globals: [
 				...createDiscoveryGlobals(callable, samples, options),
 				...(options.models && ctx
-					? createModelGlobals(ctx.modelRegistry, toolCallId, calls, publish, addModelUsage, addGeneratedImages)
+					? createModelGlobals(
+							ctx.modelRegistry,
+							toolCallId,
+							ctx.sessionManager.getSessionId(),
+							pushCall,
+							publish,
+							addModelUsage,
+							addGeneratedImages,
+						)
 					: []),
 			],
 			timeoutMs: Math.max(1, Math.round(deadline - waitedMs)),
@@ -658,7 +681,7 @@ export async function executeCodemode(
 		if (result.value !== undefined) scriptOutput.push({ type: "text", text: valueText(result.value) });
 	}
 	const items = formatOutput(scriptOutput);
-	if (!result.ok) items.push({ type: "text", text: `Script error:\n${formatError(result, calls)}` });
+	if (!result.ok) items.push({ type: "text", text: `Script error:\n${formatError(result, calls, omittedCalls)}` });
 	if (generatedImages > 0 && !items.some((item) => item.type === "image")) {
 		items.push({
 			type: "text",
@@ -776,7 +799,8 @@ function createDiscoveryGlobals(
 function createModelGlobals(
 	models: CodemodeModelRuntime,
 	toolCallId: string,
-	calls: CodemodeNestedCall[],
+	sessionId: string | undefined,
+	pushCall: (record: CodemodeNestedCall) => void,
 	publish: () => void,
 	addUsage: (usage: Usage) => void,
 	addGeneratedImages: (count: number) => void,
@@ -829,7 +853,7 @@ function createModelGlobals(
 			args: `${resolved.provider}/${resolved.id}`,
 			status: "running",
 		};
-		calls.push(record);
+		pushCall(record);
 		publish();
 		const startedAt = performance.now();
 		const result = await limit(() => run(resolved, checked));
@@ -865,7 +889,7 @@ function createModelGlobals(
 		},
 		"models.classify": (args, { signal }) =>
 			runModelCall("models.classify", "classifier", args as unknown[], checkClassifierContext, (resolved, context) =>
-				models.classify(resolved, context, { signal }),
+				models.classify(resolved, context, { signal, ...(sessionId ? { sessionId } : {}) }),
 			),
 		"models.generateImages": (args, { signal }) => {
 			const [, , rawOptions] = args as unknown[];
@@ -875,7 +899,11 @@ function createModelGlobals(
 				args as unknown[],
 				(context) => ({ context: checkImagesContext(context), options: checkImagesOptions(rawOptions) }),
 				async (resolved, { context, options }) => {
-					const result = await models.generateImages(resolved, context, { ...options, signal });
+					const result = await models.generateImages(resolved, context, {
+						...options,
+						signal,
+						...(sessionId ? { sessionId } : {}),
+					});
 					addGeneratedImages(result.output.filter((block) => block.type === "image").length);
 					return result;
 				},

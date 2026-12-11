@@ -1,6 +1,6 @@
 /**
  * Adapters that give a pi-agent-core `Agent` MCP tools and a codemode tool, using
- * `@earendil-works/pi-mcp` and `@earendil-works/pi-codemode`. See main.ts for how they fit together.
+ * `@rezalabs/pi-mcp` and `@rezalabs/pi-codemode`. See main.ts for how they fit together.
  */
 
 import {
@@ -9,16 +9,11 @@ import {
 	type AgentToolCallOutcome,
 	type AgentToolResult,
 	runToolCall,
-} from "@earendil-works/pi-agent-core";
-import type { ImageContent, JsonObject, JsonValue, TextContent } from "@earendil-works/pi-ai";
-import {
-	type CodemodeJsonSchema,
-	CodemodeSandbox,
-	type CodemodeTool,
-	renderDeclarations,
-} from "@earendil-works/pi-codemode";
-import { type McpClient, toLlmContent } from "@earendil-works/pi-mcp";
-import { obj, str } from "@earendil-works/pi-schema";
+} from "@rezalabs/pi-agent-core";
+import type { ImageContent, JsonObject, JsonValue, TextContent } from "@rezalabs/pi-ai";
+import { type CodemodeJsonSchema, CodemodeSandbox, type CodemodeTool, renderDeclarations } from "@rezalabs/pi-codemode";
+import { type McpClient, toLlmContent } from "@rezalabs/pi-mcp";
+import { obj, str } from "@rezalabs/pi-schema";
 
 /** Provider tool names are limited to 64 characters of `[A-Za-z0-9_-]`. */
 function toToolName(prefix: string, name: string): string {

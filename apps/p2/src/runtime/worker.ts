@@ -1,13 +1,13 @@
 // Locals, registries and natives a session worker host provides to plugins (Chord v2), and the worker's core facet.
 import { existsSync } from "node:fs";
-import { defineRegistry, local, type Native, type RegistryValue, type Store } from "@earendil-works/chord";
-import { copyFiles } from "@earendil-works/chord/app/files";
-import type { Context } from "@earendil-works/chord/context";
-import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
-import type { JsonValue } from "@earendil-works/chord/json";
-import type { Watchable, WatchCall, WatchHandle } from "@earendil-works/chord/watch";
-import type { Api, AssistantMessage, Message, Model } from "@earendil-works/pi-ai";
-import type { Models, ModelsSimpleStreamOptions } from "@earendil-works/pi-ai/models";
+import { defineRegistry, local, type Native, type RegistryValue, type Store } from "@rezalabs/chord";
+import { copyFiles } from "@rezalabs/chord/app/files";
+import type { Context } from "@rezalabs/chord/context";
+import { BACKGROUND_CONTEXT } from "@rezalabs/chord/context";
+import type { JsonValue } from "@rezalabs/chord/json";
+import type { Watchable, WatchCall, WatchHandle } from "@rezalabs/chord/watch";
+import type { Api, AssistantMessage, Message, Model } from "@rezalabs/pi-ai";
+import type { Models, ModelsSimpleStreamOptions } from "@rezalabs/pi-ai/models";
 import {
 	type ConversationId,
 	configure,
@@ -17,11 +17,11 @@ import {
 	type HarnessOptions,
 	type HarnessSettings,
 	ROOT_CONVERSATION_ID,
-} from "@earendil-works/pi-durable";
-import type { ExecutionEnv } from "@earendil-works/pi-durable/env";
-import { NodeExecutionEnv } from "@earendil-works/pi-durable/env/node";
-import type { ImageProcessor } from "@earendil-works/pi-durable/tools";
-import { Connection, LocalExecutionEnv, localDaemon, RemoteExecutionEnv } from "@earendil-works/pi-env";
+} from "@rezalabs/pi-durable";
+import type { ExecutionEnv } from "@rezalabs/pi-durable/env";
+import { NodeExecutionEnv } from "@rezalabs/pi-durable/env/node";
+import type { ImageProcessor } from "@rezalabs/pi-durable/tools";
+import { Connection, LocalExecutionEnv, localDaemon, RemoteExecutionEnv } from "@rezalabs/pi-env";
 import {
 	type Ctx,
 	defineFacet,

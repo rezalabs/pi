@@ -1,4 +1,4 @@
-import { setKeybindings, type TUI } from "@earendil-works/pi-tui";
+import { setKeybindings, type TUI } from "@rezalabs/pi-tui";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { KeybindingsManager } from "../src/core/keybindings.ts";
 import {
@@ -223,11 +223,11 @@ describe("OAuthSelectorComponent", () => {
 		};
 
 		expect(getLoginProviderOptions.call(fakeThis).map(({ id, authType }) => `${id}:${authType}`)).toEqual([
-			"radius:oauth",
 			"openrouter:oauth",
 			"openrouter:api_key",
 			"anthropic:api_key",
 			"google:api_key",
+			"radius:oauth",
 			"zai:api_key",
 		]);
 	});
@@ -248,7 +248,7 @@ describe("OAuthSelectorComponent", () => {
 		);
 		try {
 			const output = selector.render(120).join("\n");
-			expect(output).not.toContain(theme.fg("accent", "Radius"));
+			expect(output).toContain(theme.fg("accent", "Radius"));
 			expect(output).toContain(theme.fg("text", "OpenRouter"));
 			expect(stripAnsi(output)).toContain("→ Radius");
 
@@ -286,7 +286,7 @@ describe("OAuthSelectorComponent", () => {
 		);
 
 		const output = stripAnsi(selector.render(120).join("\n"));
-		expect(output).toContain("→ Radius ✦ [subscription]");
+		expect(output).toContain("→ Radius [subscription]");
 		expect(output).toContain("  OpenRouter ✦ [API key]");
 		expect(output).toContain("  Anthropic [API key]");
 	});

@@ -148,7 +148,7 @@ says the same in development and in the release, as Chord's and coding-agent's d
 	"files": ["dist", "plugins", "!plugins/**/*.test.ts", "src/api", "src/kit/forward.ts", "src/kit/contribute.ts", "src/kit/info.ts", "src/principals.ts", "README.md"],
 	"engines": { "node": ">=24.4.0" },
 	"dependencies": {
-		"@earendil-works/chord": "1.5.2", "@earendil-works/pi-schema": "1.5.2", "@earendil-works/pi-telemetry": "1.5.2",
+		"@rezalabs/chord": "1.5.2", "@rezalabs/pi-schema": "1.5.2", "@rezalabs/pi-telemetry": "1.5.2",
 		"esbuild": "0.28.2"
 	}
 }
@@ -169,21 +169,21 @@ What a third-party plugin's `tsc` resolves in an install:
 ```text
 node_modules/@earendil-works/p3/
   dist/api/v1/index.js, .d.ts, .d.ts.map      the API modules, compiled by tsc: their imports of Chord stay imports
-  dist/api/v1/server.*, worker.*              (`from "@earendil-works/chord"`), resolved from the dependency
+  dist/api/v1/server.*, worker.*              (`from "@rezalabs/chord"`), resolved from the dependency
   dist/kit/forward.*, contribute.*, info.*    what the API modules import of the kit
   dist/principals.*
   src/api/v1/*.ts, src/kit/{forward,contribute,info}.ts, src/principals.ts
                                               the API's source: the declaration maps point here, so "go to
                                               definition" lands in real code
   dist/main.js, worker.js, chunks/, p3.js     the server, bundled with Chord inlined, as in the first part
-node_modules/@earendil-works/chord/           1.5.2, with its own .d.ts: the types the API's declarations import
-node_modules/@earendil-works/pi-schema/, pi-telemetry/
+node_modules/@rezalabs/chord/           1.5.2, with its own .d.ts: the types the API's declarations import
+node_modules/@rezalabs/pi-schema/, pi-telemetry/
 ```
 
 - **The API is compiled by `tsc -p tsconfig.build.json`** (as coding-agent's and Chord's builds: `declaration`,
   `declarationMap`, `rootDir: src`, `outDir: dist`), over the three API modules and what they import. It compiles
   against the dependencies' built declarations (`packages/chord/dist`, without the condition `source`), so the
-  emitted declarations name Chord's types as an install does: `import("@earendil-works/chord").Contract<…>`.
+  emitted declarations name Chord's types as an install does: `import("@rezalabs/chord").Contract<…>`.
   Checked: this emits today's API without an error.
 - **Two instances, one version.** The server process passes plugins its own API modules, the ones in its bundle
   (Chord inlined, for the start time). The compiled modules in `dist/api/` are for type-checking and for code that
@@ -200,7 +200,7 @@ p3's `tsconfig.json` sets `declaration: false`, because with declarations on, si
 
 ```text
 plugins/sessions/contract.ts(61,14): error TS2883: The inferred type of 'Sessions' cannot be named without a
-reference to 'Method' from '../../../../node_modules/@earendil-works/chord/src/contracts/schema.ts'.
+reference to 'Method' from '../../../../node_modules/@rezalabs/chord/src/contracts/schema.ts'.
 ```
 
 The cause is not the workspace symlink. Chord declares the types `Method` (what `method(...)` returns) and
@@ -485,7 +485,7 @@ workers component takes `dist/worker.js` as its entry.
   own supervisor left and nobody holds either lock). `status` says `starting` while a server holds the lock and
   `starting (pid …)` once its record names it; `list` says `starting`.
 - **`ws` is a dependency (Sol; owner's decision: pinned to Chord's version, 8.21.0).** The compiled
-  `@earendil-works/p3/v1/server` re-exports `Http` from `@earendil-works/chord/http`, whose module loads Chord's HTTP
+  `@earendil-works/p3/v1/server` re-exports `Http` from `@rezalabs/chord/http`, whose module loads Chord's HTTP
   component and `ws`, an optional peer of Chord's: the package that imports it supplies it, as p2 does. The bundle
   keeps its own inlined copy (decision C). The lockfile gains that one line (refreshed with npm 11.20, the version
   that wrote it: npm 11.4.2 would also drop the `libc` fields of 30 entries). The release test imports the three API
@@ -590,7 +590,7 @@ workers component takes `dist/worker.js` as its entry.
   no source maps) over `src/api/v1/*.ts`, which brings in `src/kit/{forward,contribute,info}.ts` and
   `src/principals.ts`. It compiles against the workspace's sources (`customConditions: ["source"]`), not against
   `packages/chord/dist` as section 2 planned: the emitted declarations name Chord through the package all the same
-  (`import("@earendil-works/chord").Contract<…>`), and the build needs no Chord build first. The build test checks
+  (`import("@rezalabs/chord").Contract<…>`), and the build needs no Chord build first. The build test checks
   that no declaration names a path into `node_modules` or `packages/chord`.
 - **One version, checked (`checkVersions`):** the build fails unless every dependency in p3's `package.json` is pinned
   to the version the workspace has, because the bundle inlines the workspace's Chord while a plugin's types come from

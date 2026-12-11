@@ -1,5 +1,5 @@
-import type { AgentTool, AgentToolResult } from "@earendil-works/pi-agent-core";
-import { fauxAssistantMessage, fauxToolCall } from "@earendil-works/pi-ai";
+import type { AgentTool, AgentToolResult } from "@rezalabs/pi-agent-core";
+import { fauxAssistantMessage, fauxToolCall } from "@rezalabs/pi-ai";
 import { Type } from "typebox";
 import { afterEach, describe, expect, it } from "vitest";
 import {
@@ -47,6 +47,7 @@ describe("regression #8724: in-memory fork during an active tool turn", () => {
 			settingsManager: harness.settingsManager,
 			resourceLoader: harness.session.resourceLoader,
 			diagnostics: [],
+			registeredVirtualModels: [],
 		};
 		const createRuntime: CreateAgentSessionRuntimeFactory = async ({ sessionManager, sessionStartEvent }) => ({
 			...(await createAgentSessionFromServices({

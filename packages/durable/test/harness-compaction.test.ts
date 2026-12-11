@@ -10,7 +10,8 @@ import {
 	type SimpleStreamOptions,
 	type TranscriptContext,
 	type UserMessage,
-} from "@earendil-works/pi-ai";
+} from "@rezalabs/pi-ai";
+import { estimateMessageTokens } from "@rezalabs/pi-ai/utils/estimate";
 import {
 	AgentDoc,
 	type CompactionPolicy,
@@ -33,10 +34,10 @@ import {
 	type SubmissionId,
 	type TaskId,
 	UsageDoc,
-} from "@earendil-works/pi-durable";
-import { obj } from "@earendil-works/pi-schema";
+} from "@rezalabs/pi-durable";
+import { obj } from "@rezalabs/pi-schema";
 import { afterEach, describe, expect, it } from "vitest";
-import { selectCut, serializeConversation } from "../src/harness/compaction.ts";
+import { estimateContext, selectCut, serializeConversation } from "../src/harness/compaction.ts";
 import { orderToolResults } from "../src/harness/context.ts";
 import { openNodeSqliteStorage } from "../src/storage/sqlite/node.ts";
 import { allEntries, type ChatSetup, chatSetup, openChat, textOf, toolsNamed, waitFor } from "./chat-support.ts";
@@ -232,6 +233,21 @@ function view(entries: EntryRecord[], head?: EntryRecord): ContextView {
 	);
 	return { head, entries: all, contributions, messages: orderToolResults(contributions.flat()) };
 }
+
+// Regression for #12989: a planned baseline replaces retained pi.system entries; count them once.
+describe("estimateContext", () => {
+	it("does not double-count retained system entries replaced by the planned baseline", () => {
+		const system = (content: string): Message => ({ role: "system", content, timestamp: 0 }) as Message;
+		const retained = system(text("r", 4000));
+		const baseline = system(text("b", 400));
+		const entries = [entry("pi.system", [retained]), entry("pi.user", [user("hello")])];
+		// The head marker is appended after the retained entries, so it carries the highest id.
+		const head = entry("pi.head", []);
+		const viewWithHead = view(entries, head);
+		const expected = estimateMessageTokens(user("hello")) + estimateMessageTokens(baseline);
+		expect(estimateContext(viewWithHead, [baseline])).toBe(expected);
+	});
+});
 
 describe("range selection", () => {
 	it("keeps about keepRecentTokens and cuts at the first candidate at or after the budget (spec §8.7 example)", () => {

@@ -1,6 +1,6 @@
 import { execSync } from "node:child_process";
 import { homedir } from "node:os";
-import { isAbsolute } from "node:path";
+import { isAbsolute, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { TerminalColorMode } from "./colors.ts";
 import { visibleWidth } from "./utils.ts";
@@ -82,9 +82,11 @@ function detectCapabilitiesFromEnvironment(tmuxForwardsHyperlink: () => boolean)
 		return { images: null, trueColor: hasTrueColorHint, hyperlinks: tmuxForwardsHyperlink() };
 	}
 
-	// screen does not forward OSC 8 hyperlinks, so keep them off there.
+	// screen does not forward OSC 8 hyperlinks, so keep them off there. It also drops 24-bit color
+	// unless its `truecolor` option is on, which an inherited COLORTERM cannot tell. PI_TRUE_COLOR=1
+	// or the terminal.trueColor setting opts in.
 	if (term.startsWith("screen")) {
-		return { images: null, trueColor: hasTrueColorHint, hyperlinks: false };
+		return { images: null, trueColor: term.endsWith("-direct"), hyperlinks: false };
 	}
 
 	// Herdr forwards OSC 8 hyperlinks and supports the Kitty graphics protocol. Check it before
@@ -820,7 +822,7 @@ export function hyperlink(text: string, url: string): string {
 function shortenImagePath(filename: string): string {
 	const home = homedir();
 	if (home && (filename === home || filename.startsWith(`${home}/`) || filename.startsWith(`${home}\\`))) {
-		return `~${filename.slice(home.length)}`;
+		return `~${filename.slice(home.length).split(sep).join("/")}`;
 	}
 	return filename;
 }

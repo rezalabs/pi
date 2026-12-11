@@ -132,6 +132,38 @@ describe("requiresNonNullAssistantContent", () => {
 		expect(assistantMessages[0].content).toBe("");
 	});
 
+	// Regression for #12880: a length-truncated reply with only reasoning must replay, not vanish.
+	it("replays reasoning-only length-truncated assistant messages, but drops aborted ones", () => {
+		const model = { ...buildModel(), reasoning: true };
+		const now = Date.now();
+		const reasoningOnly = (stopReason: AssistantMessage["stopReason"]): AssistantMessage => ({
+			role: "assistant",
+			content: [{ type: "thinking", thinking: "deep thought", thinkingSignature: "reasoning_content" }],
+			api: model.api,
+			provider: model.provider,
+			model: model.id,
+			usage: emptyUsage,
+			stopReason,
+			timestamp: now,
+		});
+		const context = (assistant: AssistantMessage) =>
+			normalizeContext({
+				messages: [
+					{ role: "user", content: "Think hard", timestamp: now - 1 },
+					assistant,
+					{ role: "user", content: "Continue", timestamp: now + 1 },
+				],
+			});
+
+		const lengthMessages = convertMessages(model, context(reasoningOnly("length")), baseCompat);
+		const lengthAssistant = lengthMessages.filter((message) => message.role === "assistant");
+		expect(lengthAssistant).toHaveLength(1);
+		expect(lengthAssistant[0]).toMatchObject({ content: "", reasoning_content: "deep thought" });
+
+		const abortedMessages = convertMessages(model, context(reasoningOnly("aborted")), baseCompat);
+		expect(abortedMessages.filter((message) => message.role === "assistant")).toHaveLength(0);
+	});
+
 	it("still inserts an assistant message when requiresAssistantAfterToolResult is enabled", () => {
 		const model = buildModel();
 		const messages = convertMessages(model, buildContext(model), {

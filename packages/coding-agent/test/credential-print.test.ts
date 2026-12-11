@@ -1,4 +1,4 @@
-import { InMemoryModelsStore } from "@earendil-works/pi-ai";
+import { InMemoryModelsStore } from "@rezalabs/pi-ai";
 import { describe, expect, test, vi } from "vitest";
 import { parseArgs } from "../src/cli/args.ts";
 import { AuthCommandError, isAuthCommandHelp, parseAuthCommand } from "../src/cli/auth-command.ts";
@@ -25,17 +25,40 @@ describe("credential print commands", () => {
 	});
 
 	test("resolves --model without --provider only among catalog models of configured providers", async () => {
-		const runtime = await createRuntime(
-			AuthStorage.inMemory({
-				openai: { type: "api_key", key: "openai-test-key" },
-				anthropic: { type: "api_key", key: "anthropic-test-key" },
-			}),
-		);
+		// Host environment keys would configure more providers than the in-memory credentials.
+		vi.stubEnv("OPENAI_API_KEY", "");
+		vi.stubEnv("ANTHROPIC_API_KEY", "");
+		vi.stubEnv("OPENROUTER_API_KEY", "");
+		try {
+			const runtime = await createRuntime(
+				AuthStorage.inMemory({
+					openai: { type: "api_key", key: "openai-test-key" },
+					anthropic: { type: "api_key", key: "anthropic-test-key" },
+				}),
+			);
 
-		// anthropic has no gpt-5.5; an uncatalogued id on a configured provider must not count as a match.
-		await expect(resolveCredentialForPrint(parseArgs(["--model", "gpt-5.5"]), runtime, "api_key")).resolves.toBe(
-			"openai-test-key",
-		);
+			// anthropic has no gpt-5.5; an uncatalogued id on a configured provider must not count as a match.
+			await expect(resolveCredentialForPrint(parseArgs(["--model", "gpt-5.5"]), runtime, "api_key")).resolves.toBe(
+				"openai-test-key",
+			);
+		} finally {
+			vi.unstubAllEnvs();
+		}
+	});
+
+	test("resolves --model without --provider for a key from an environment variable", async () => {
+		// #12667: only auth.json credentials were considered, so env and models.json keys gave "Model not found".
+		vi.stubEnv("OPENAI_API_KEY", "env-test-key");
+		vi.stubEnv("ANTHROPIC_API_KEY", "");
+		vi.stubEnv("OPENROUTER_API_KEY", "");
+		try {
+			const runtime = await createRuntime(AuthStorage.inMemory({}));
+			await expect(
+				resolveCredentialForPrint(parseArgs(["--model", "openai/gpt-5.5"]), runtime, "api_key"),
+			).resolves.toBe("env-test-key");
+		} finally {
+			vi.unstubAllEnvs();
+		}
 	});
 
 	test("prints bearer tokens resolved from an Authorization header", async () => {

@@ -5,19 +5,20 @@ import {
 	type KeyId,
 	TUI_KEYBINDINGS,
 	KeybindingsManager as TuiKeybindingsManager,
-} from "@earendil-works/pi-tui";
+} from "@rezalabs/pi-tui";
 import { existsSync, readFileSync } from "fs";
 import { join } from "path";
 import { Compile } from "typebox/compile";
 import { getAgentDir } from "../config.ts";
 import { stripBom } from "../utils/text.ts";
+import { isWSL } from "../utils/wsl.ts";
 import { KeybindingValueSchema } from "./key-id-schema.ts";
 
 export function useWindowsKeybindings(
 	platform: NodeJS.Platform = process.platform,
 	env: NodeJS.ProcessEnv = process.env,
 ): boolean {
-	return platform === "win32" || (platform === "linux" && Boolean(env.WSL_DISTRO_NAME || env.WSL_INTEROP));
+	return platform === "win32" || isWSL(platform, env);
 }
 
 const windowsKeybindings = useWindowsKeybindings();
@@ -173,7 +174,7 @@ const APP_KEYBINDINGS = {
 export type AppKeybinding = keyof typeof APP_KEYBINDINGS;
 export type AppKeybindings = { [K in AppKeybinding]: true };
 
-declare module "@earendil-works/pi-tui" {
+declare module "@rezalabs/pi-tui" {
 	interface Keybindings extends AppKeybindings {}
 }
 
@@ -321,7 +322,11 @@ function loadRawConfig(path: string): Record<string, unknown> | undefined {
 		const parsed = JSON.parse(stripBom(readFileSync(path, "utf-8"))) as unknown;
 		if (typeof parsed !== "object" || parsed === null) return undefined;
 		return parsed as Record<string, unknown>;
-	} catch {
+	} catch (error) {
+		// An unreadable or invalid file used to fail silently, so custom bindings appeared to save but never apply (#12739).
+		console.error(
+			`Warning: Could not read keybindings file ${path}: ${error instanceof Error ? error.message : String(error)}`,
+		);
 		return undefined;
 	}
 }

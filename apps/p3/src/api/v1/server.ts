@@ -10,17 +10,17 @@ import {
 	type Host,
 	type Link,
 	type RouteHandle,
-} from "@earendil-works/chord";
-import type { Context } from "@earendil-works/chord/context";
-import type { HttpRequest, ListenAddress } from "@earendil-works/chord/http";
-import type { JsonValue } from "@earendil-works/chord/json";
-import type { PluginScript, RolloutResult, RolloutStep } from "@earendil-works/chord/plugins";
-import { registerLazyOAuthFlows } from "@earendil-works/pi-ai/lazy-oauth";
+} from "@rezalabs/chord";
+import type { Context } from "@rezalabs/chord/context";
+import type { HttpRequest, ListenAddress } from "@rezalabs/chord/http";
+import type { JsonValue } from "@rezalabs/chord/json";
+import type { PluginScript, RolloutResult, RolloutStep } from "@rezalabs/chord/plugins";
+import { registerLazyOAuthFlows } from "@rezalabs/pi-ai/lazy-oauth";
 import type { P3Principal } from "../../app.ts";
 import type { Session } from "./index.ts";
 
-export * from "@earendil-works/chord/http";
-export type { PluginScript, RolloutHost, RolloutResult, RolloutStep } from "@earendil-works/chord/plugins";
+export * from "@rezalabs/chord/http";
+export type { PluginScript, RolloutHost, RolloutResult, RolloutStep } from "@rezalabs/chord/plugins";
 // Chord's sync layer, for the backup plugin's server facet: targets and the relay.
 export {
 	FileSystemSyncRemote,
@@ -29,20 +29,20 @@ export {
 	type SessionSyncStore,
 	SYNC_PROTOCOL,
 	type SyncBody,
-} from "@earendil-works/chord/sync";
+} from "@rezalabs/chord/sync";
 export {
 	/** Removes a lock file a killed holder left (macOS, the BSDs); only the one starter of the lock's holders calls it. */
 	clearStaleLock,
 	/** Takes the lock of a name (a session's), owned by the kernel for the holder's life; waits while another holds it. */
 	processLock,
-} from "@earendil-works/chord/workers/child";
+} from "@rezalabs/chord/workers/child";
 // A machine's files and commands, for the machine plugins' server facets (this device's host) and Files.
-export type { BinaryReader, ExecutionEnv, Result } from "@earendil-works/pi-durable/env";
-export { FileError } from "@earendil-works/pi-durable/env";
-export { NodeExecutionEnv } from "@earendil-works/pi-durable/env/node";
+export type { BinaryReader, ExecutionEnv, Result } from "@rezalabs/pi-durable/env";
+export { FileError } from "@rezalabs/pi-durable/env";
+export { NodeExecutionEnv } from "@rezalabs/pi-durable/env/node";
 // pi-env's daemon and its terminals, for the machine types' (this device's). `Connection` is a name of Chord's HTTP
 // surface's too (an HTTP connection's info).
-export { Connection as DaemonConnection, openTerminal, RemoteError } from "@earendil-works/pi-env";
+export { Connection as DaemonConnection, openTerminal, RemoteError } from "@rezalabs/pi-env";
 // YAML, for the prompt plugin's server facet: a skill's front matter, read as pi reads it (its `yaml` pin). A built-in
 // plugin's own npm dependency would have to be installed in its folder; through the API it is the server's one copy.
 export { parse as parseYaml } from "yaml";
@@ -83,7 +83,7 @@ export type ServerRuntime = {
 	/** How long a worker idles before it stops itself. */
 	readonly workerIdleMs: number;
 	/**
-	 * Where the providers' types request their model catalogs (pi.dev unless `P3_CATALOG_URL` names another place;
+	 * Where the providers' types request their model catalogs (the catalog service unless `P3_CATALOG_URL` names another place;
 	 * empty or `off`: none); `undefined`: nowhere, no catalog request leaves the server (a test's host unless it sets
 	 * its own). The catalog server is trusted with model metadata only (names, limits, prices, new models): a model's
 	 * endpoint, headers and API stay the shipped provider's, so it never chooses where a login's key is sent.
@@ -222,8 +222,8 @@ export {
 	// The `User-Agent` of pi-ai's own version: what a catalog is requested as.
 	formatUserAgent,
 	ModelsError,
-} from "@earendil-works/pi-ai";
-export { builtinProviders, getBuiltinModelDataGeneratedAt } from "@earendil-works/pi-ai/providers/all";
+} from "@rezalabs/pi-ai";
+export { builtinProviders, getBuiltinModelDataGeneratedAt } from "@rezalabs/pi-ai/providers/all";
 export { ensureLogin, makeLogin, type ServerLogin, setCredential } from "../../../plugins/providers/logins.ts";
 
 // The OAuth flows inside the server's bundle, each loaded on its first use: without it pi-ai imports them through a

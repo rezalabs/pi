@@ -14,8 +14,8 @@ import type {
 	AgentToolCallOutcome,
 	AgentToolResult,
 	AgentToolUpdateCallback,
-} from "@earendil-works/pi-agent-core";
-import type { JsonObject, NestedToolCallRecord, NestedToolCalls, TextContent, Usage } from "@earendil-works/pi-ai";
+} from "@rezalabs/pi-agent-core";
+import type { JsonObject, NestedToolCallRecord, NestedToolCalls, TextContent, Usage } from "@rezalabs/pi-ai";
 import { combineUsage } from "./usage-totals.ts";
 
 /**
@@ -82,6 +82,20 @@ export class NestedCallRecorder {
 		record.durationMs = Math.round(performance.now() - (this.startedAt.get(record) ?? performance.now()));
 		this.startedAt.delete(record);
 		if (isError && errorText) record.error = errorText.slice(0, NESTED_CALL_LIMITS.maxErrorChars);
+	}
+
+	/**
+	 * Mark calls still running as cancelled. The calling tool is finished, so its cut-off nested calls
+	 * will never be recorded as finished; snapshot them as cancelled instead of unfinished (#12811).
+	 */
+	cancelUnfinished(): void {
+		for (const call of this.calls) {
+			if (call.status !== "unfinished") continue;
+			call.status = "cancelled";
+			const startedAt = this.startedAt.get(call);
+			if (startedAt !== undefined) call.durationMs = Math.round(performance.now() - startedAt);
+			this.startedAt.delete(call);
+		}
 	}
 
 	addUsage(usage: Usage): void {
@@ -254,6 +268,7 @@ export class NestedToolCallRunner {
 		const scope = this.scopes.get(toolCallId);
 		this.scopes.delete(toolCallId);
 		if (!scope) return undefined;
+		scope.recorder.cancelUnfinished();
 		return { calls: scope.recorder.snapshot(), usage: scope.recorder.totalUsage };
 	}
 

@@ -15,9 +15,9 @@ import type {
 	ModelsSimpleStreamOptions,
 	SimpleStreamOptions,
 	StopReason,
-} from "@earendil-works/pi-ai";
-import { fauxAssistantMessage } from "@earendil-works/pi-ai/providers/faux";
-import type { ConversationId, ConversationView, LiveState, UsageState } from "@earendil-works/pi-durable";
+} from "@rezalabs/pi-ai";
+import { fauxAssistantMessage } from "@rezalabs/pi-ai/providers/faux";
+import type { ConversationId, ConversationView, LiveState, UsageState } from "@rezalabs/pi-durable";
 import { BACKGROUND_CONTEXT } from "@p2/app/v1";
 import type { ModelRequest } from "@p2/app/v1/worker";
 import { type CacheWarmingMode, ConversationWarmers } from "../../plugins/cache-warming/warmer.ts";

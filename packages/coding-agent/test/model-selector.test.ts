@@ -1,5 +1,5 @@
-import type { ModelsRefreshResult } from "@earendil-works/pi-ai";
-import { setKeybindings, type TUI } from "@earendil-works/pi-tui";
+import type { ModelsRefreshResult } from "@rezalabs/pi-ai";
+import { setKeybindings, type TUI } from "@rezalabs/pi-tui";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { KeybindingsManager } from "../src/core/keybindings.ts";
 import { ModelSelectorComponent } from "../src/modes/interactive/components/model-selector.ts";
@@ -136,6 +136,31 @@ describe("model selector", () => {
 
 		expect(selectedModelId(selector)).toBe(browsed);
 		expect(browsed).not.toBe("alpha-1");
+		selector.dispose();
+	});
+
+	// #12676
+	it("continues the search term from /model <term> when typing", async () => {
+		harness = await createHarness({
+			models: [{ id: "alpha-1" }, { id: "alpha-2" }, { id: "beta-1" }],
+		});
+		const onSelect = vi.fn();
+		const selector = new ModelSelectorComponent(
+			createFakeTui(),
+			undefined,
+			harness.session.modelRuntime,
+			[],
+			onSelect,
+			() => {},
+			"alpha",
+		);
+
+		selector.handleInput("-");
+		selector.handleInput("2");
+		expect(selector.getSearchInput().getValue()).toBe("alpha-2");
+
+		selector.handleInput("\r");
+		expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: "alpha-2" }));
 		selector.dispose();
 	});
 

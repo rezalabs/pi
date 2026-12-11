@@ -5,7 +5,7 @@
 // forgets them, the stored tokens stay.
 
 import { randomUUID } from "node:crypto";
-import type { McpOAuthConfig } from "@earendil-works/pi-mcp";
+import type { McpOAuthConfig } from "@rezalabs/pi-mcp";
 import {
 	completeMcpSignIn,
 	createMcpAuthProvider,
@@ -21,7 +21,7 @@ import {
 	type OAuthChallenge,
 	responseFromRedirectUrl,
 	startMcpSignIn,
-} from "@earendil-works/pi-mcp/oauth";
+} from "@rezalabs/pi-mcp/oauth";
 import { PluginError } from "@p2/app/v1";
 import { expandHostVariables } from "./config.ts";
 import type { McpCredentials } from "./credentials.ts";
@@ -51,22 +51,6 @@ export type CredentialsChanged = (server: string) => void;
 /** How long a sign-in waits for its browser step. */
 export const SIGN_IN_TIMEOUT_MS = 10 * 60_000;
 
-/**
- * pi's Client ID Metadata Documents on pi.dev: they list the loopback redirect URIs `http://127.0.0.1/callback` and
- * `http://localhost/callback` (any port), so loopback sign-ins may use them; p2's https callback route registers
- * dynamically.
- */
-const PI_CLIENT_METADATA_DOCUMENTS: McpClientMetadataDocuments = {
-	baseUrl: "https://pi.dev/oauth",
-	listsRedirectUrl: (redirectUrl) => {
-		const url = new URL(redirectUrl);
-		return (
-			url.protocol === "http:" &&
-			(url.hostname === "127.0.0.1" || url.hostname === "localhost") &&
-			url.pathname === "/callback"
-		);
-	},
-};
 
 /** One sign-in under way (or failed, kept for the owner to see until replaced or dismissed). */
 type Flow = {
@@ -127,7 +111,6 @@ export class SignIns {
 			settings: () => settingsOf(server.config),
 			onChallenge: (challenge) => this.#challenges.set(keyOf(server), challenge),
 			clientName: this.#clientName,
-			clientMetadataDocuments: PI_CLIENT_METADATA_DOCUMENTS,
 		});
 	}
 
@@ -145,8 +128,7 @@ export class SignIns {
 						serverUrl: server.url,
 						store,
 						settings,
-						clientMetadataDocuments: PI_CLIENT_METADATA_DOCUMENTS,
-						renderPage: (page) => callbackPage(server.name, page),
+									renderPage: (page) => callbackPage(server.name, page),
 					});
 		const options: McpSignInOptions = {
 			serverUrl: server.url,
@@ -155,7 +137,6 @@ export class SignIns {
 			redirectUrl: listening.redirectUrl,
 			challenge: this.#challenges.get(keyOf(server)),
 			clientName: this.#clientName,
-			clientMetadataDocuments: PI_CLIENT_METADATA_DOCUMENTS,
 		};
 		let start: Awaited<ReturnType<typeof startMcpSignIn>>;
 		try {

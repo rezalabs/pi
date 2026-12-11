@@ -1,5 +1,18 @@
 # Changelog
 
+## [Unreleased]
+
+## [1.7.1] - 2026-12-11
+
+### Changed
+
+- Package renamed from `@earendil-works/pi-codemode` to `@rezalabs/pi-codemode`; update dependencies and imports. No API changes
+
+### Fixed
+
+- Fixed codemode classifier and image model calls not receiving the session id
+- Fixed scripts declaring local `tools` or `console` bindings failing with a `SyntaxError`
+
 ## [1.7.0] - 2026-11-27
 
 ## [1.6.1] - 2026-11-25

@@ -12,7 +12,7 @@ import {
 	InMemoryModelsStore,
 	isModelType,
 	type Model,
-} from "@earendil-works/pi-ai";
+} from "@rezalabs/pi-ai";
 import { afterEach, describe, expect, it } from "vitest";
 import { AuthStorage } from "../src/core/auth-storage.ts";
 import { ModelRuntime } from "../src/core/model-runtime.ts";
@@ -219,7 +219,7 @@ describe("ModelRuntime image generation", () => {
 
 		const unconfigured = await runtime.generateImages(model, context);
 		expect(unconfigured.stopReason).toBe("error");
-		expect(unconfigured.errorMessage).toContain("not configured");
+		expect(unconfigured.errorMessage).toContain("No credentials configured for provider");
 		expect(calls).toEqual([]);
 
 		const controller = new AbortController();

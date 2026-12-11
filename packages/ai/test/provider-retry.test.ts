@@ -30,6 +30,21 @@ describe("provider request retries", () => {
 		expect(request).toHaveBeenCalledTimes(2);
 	});
 
+	// Regression for #12956: gateway-relayed NGINX 499 is retryable like other transient statuses.
+	it("retries gateway 499 errors", async () => {
+		vi.useFakeTimers();
+		const request = vi
+			.fn<() => Promise<string>>()
+			.mockRejectedValueOnce(providerError(499, { "retry-after-ms": "0" }))
+			.mockResolvedValue("ok");
+
+		const result = retryProviderRequest(request, { maxRetries: 1 });
+		await vi.advanceTimersByTimeAsync(0);
+
+		await expect(result).resolves.toBe("ok");
+		expect(request).toHaveBeenCalledTimes(2);
+	});
+
 	it("does not retry errors the provider marks as non-retryable", async () => {
 		const error = providerError(429, { "x-should-retry": "false" });
 		const request = vi.fn<() => Promise<string>>().mockRejectedValue(error);

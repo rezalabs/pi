@@ -12,7 +12,7 @@ import {
 	type McpOAuthConfig as McpOAuthFields,
 	type McpStdioServerConfig as McpStdioServerFields,
 	validateMcpServerConfig as validateMcpServerFields,
-} from "@earendil-works/pi-mcp";
+} from "@rezalabs/pi-mcp";
 
 /**
  * Regular expression for a tool name pattern where `*` matches any characters, as `toolExposure`,
@@ -107,17 +107,15 @@ export interface McpOAuthConfig extends McpOAuthFields {
 	 */
 	clientName?: string;
 	/**
-	 * How pi identifies itself without `clientId`. `auto` (default): pi's Client ID Metadata Document on
-	 * pi.dev when the authorization server supports it for public clients, otherwise dynamic client
-	 * registration; with `clientName` or a `callbackUrl` other than `/callback` on localhost or 127.0.0.1,
-	 * always dynamic client registration. `cimd`: always the document, and sign-in fails without support.
-	 * `dcr`: always dynamic client registration.
+	 * How pi identifies itself without `clientId`. `auto` (default) and `dcr`: dynamic client
+	 * registration. `cimd`: no Client ID Metadata Documents are configured in this build, so
+	 * sign-in fails without document support from the settings.
 	 */
 	clientRegistration?: "auto" | "dcr" | "cimd";
 }
 
 /**
- * Whether pi's Client ID Metadata Documents list a redirect URI for the loopback `callbackUrl`: they list
+ * Whether a Client ID Metadata Document would list a redirect URI for the loopback `callbackUrl`:
  * `/callback` on localhost and 127.0.0.1, on any port. Without `callbackUrl`, pi uses such a URI.
  */
 export function isClientMetadataDocumentCallback(callbackUrl: string | undefined): boolean {

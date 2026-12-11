@@ -274,7 +274,7 @@ describe("Models with image models", () => {
 		expect(await models.getAuth(model)).toBeUndefined();
 		const unconfigured = await models.generateImages(model, context);
 		expect(unconfigured.stopReason).toBe("error");
-		expect(unconfigured.errorMessage).toContain("not configured");
+		expect(unconfigured.errorMessage).toContain("No credentials configured for provider");
 		expect(calls).toEqual([]);
 
 		const controller = new AbortController();

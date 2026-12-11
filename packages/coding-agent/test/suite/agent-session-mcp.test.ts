@@ -1,8 +1,8 @@
 import { readFileSync, rmSync } from "node:fs";
-import { fauxAssistantMessage, fauxToolCall } from "@earendil-works/pi-ai";
-import type { SystemMessage, ToolResultMessage } from "@earendil-works/pi-ai/compat";
-import { createMcpToolName, type JsonRpcRequest, LATEST_PROTOCOL_VERSION } from "@earendil-works/pi-mcp";
-import { createInMemoryTransportPair } from "@earendil-works/pi-mcp/testing";
+import { fauxAssistantMessage, fauxToolCall } from "@rezalabs/pi-ai";
+import type { SystemMessage, ToolResultMessage } from "@rezalabs/pi-ai/compat";
+import { createMcpToolName, type JsonRpcRequest, LATEST_PROTOCOL_VERSION } from "@rezalabs/pi-mcp";
+import { createInMemoryTransportPair } from "@rezalabs/pi-mcp/testing";
 import { Type } from "typebox";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ExtensionAPI, ExtensionFactory } from "../../src/core/extensions/types.ts";
@@ -1278,11 +1278,11 @@ describe("AgentSession MCP tools after resume and reload", () => {
 		expect(harness.session.getActiveToolNames()).not.toContain("loader");
 	});
 
-	it("does not activate restored tools that register after the next prompt starts", async () => {
+	// Regression for #12888: the first prompt waits for servers whose tools the resumed session restored, so they are not dropped.
+	it("keeps restored deferred tools that register during the first prompt", async () => {
 		const first = await setup();
 		await loadDocsSearch(first.harness);
 
-		// The first prompt does not wait for servers without direct tools.
 		const second = await setup(first.harness.sessionManager, [], 200);
 		second.harness.setResponses([fauxAssistantMessage("done")]);
 		await second.harness.session.prompt("go");
@@ -1290,7 +1290,7 @@ describe("AgentSession MCP tools after resume and reload", () => {
 			expect(second.harness.session.getAllTools().some((tool) => tool.name === "mcp__docs__search")).toBe(true),
 		);
 
-		expect(second.harness.session.getActiveToolNames()).not.toContain("mcp__docs__search");
+		expect(second.harness.session.getActiveToolNames()).toContain("mcp__docs__search");
 	});
 
 	it("declares tools tool_search loaded again after /reload", async () => {

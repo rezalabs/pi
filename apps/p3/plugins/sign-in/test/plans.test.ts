@@ -6,8 +6,8 @@
 import assert from "node:assert/strict";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { describe, it } from "node:test";
-import { createHttp } from "@earendil-works/chord/http";
-import { NodeSqliteDatabase } from "@earendil-works/chord/sqlite/node";
+import { createHttp } from "@rezalabs/chord/http";
+import { NodeSqliteDatabase } from "@rezalabs/chord/sqlite/node";
 import {
 	BACKGROUND_CONTEXT as context,
 	createHost,

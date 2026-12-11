@@ -1,4 +1,4 @@
-import { arr, bool, nul, num, obj, opt, type Static, str, union } from "@earendil-works/pi-schema";
+import { arr, bool, nul, num, obj, opt, type Static, str, union } from "@rezalabs/pi-schema";
 import { DirectoryListingSchema, defineRegistry, literal, local, method, record, remote, serverHost } from "@p2/app/v1";
 import type { EnvManager } from "./manager.ts";
 import { EnvConfigSchema } from "./schema.ts";

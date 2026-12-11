@@ -24,6 +24,14 @@ const DEFAULT_RECONNECT_INITIAL_DELAY_MS = 1_000;
 const DEFAULT_RECONNECT_MAX_DELAY_MS = 30_000;
 const DEFAULT_RECONNECT_MAX_RETRIES = 5;
 
+/** WHATWG fetch bad ports (https://fetch.spec.whatwg.org/#block-bad-port), as enforced by undici. */
+const BAD_PORTS = new Set([
+	1, 7, 9, 11, 13, 15, 17, 19, 20, 21, 22, 23, 25, 37, 42, 43, 53, 69, 77, 79, 87, 95, 101, 102, 103, 104, 109, 110,
+	111, 113, 115, 117, 119, 123, 135, 137, 139, 143, 161, 179, 389, 427, 465, 512, 513, 514, 515, 526, 530, 531, 532,
+	540, 548, 554, 556, 563, 587, 601, 636, 989, 990, 993, 995, 1719, 1720, 1723, 2049, 3659, 4045, 4190, 5060, 5061,
+	6000, 6566, 6665, 6666, 6667, 6668, 6669, 6679, 6697, 10080,
+]);
+
 export interface SseEvent {
 	event?: string;
 	data: string;
@@ -267,6 +275,13 @@ export class StreamableHttpTransport extends TransportEvents implements McpTrans
 		super();
 		this.options = Object.freeze({ ...options, headers: options.headers ? { ...options.headers } : undefined });
 		this.url = new URL(options.url);
+		// Fetch refuses the WHATWG bad ports outright, surfacing only as "fetch failed" with no request
+		// sent. Fail here with the actual reason instead (#12915).
+		if (this.url.port && BAD_PORTS.has(Number(this.url.port))) {
+			throw new Error(
+				`MCP server URL uses port ${this.url.port}, which is on the fetch bad-ports list and cannot be fetched. Choose a different port.`,
+			);
+		}
 		const fetch = options.fetch ?? globalThis.fetch;
 		// Call fetch without a receiver. `this.fetch(...)` and `context.fetch(...)` would pass the transport or
 		// the auth context as `this`, which Cloudflare Workers reject for the platform fetch ("Illegal invocation").

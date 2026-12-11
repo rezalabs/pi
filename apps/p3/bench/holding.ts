@@ -9,7 +9,7 @@
 // Run from apps/p3 with Node 26:
 //   node --expose-gc --conditions=source --disable-warning=ExperimentalWarning bench/holding.ts
 
-import { BACKGROUND_CONTEXT as context } from "@earendil-works/chord/context";
+import { BACKGROUND_CONTEXT as context } from "@rezalabs/chord/context";
 import {
 	type ChordStore,
 	createHost,

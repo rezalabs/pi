@@ -1,7 +1,7 @@
 // The catalog requests of p3's real command (`p3 server`, launched as its own process; Opus and Astra, rounds 1 and 2
 // of the catalog): it asks the catalog server `P3_CATALOG_URL` names, and with the variable `off` (as every test's p3
 // has it, `launch` and `offline` in `test/support.ts`, whatever the shell set) no catalog request leaves it, none to
-// pi.dev either, and no type reports a failed one (the switch, not an address that fails).
+// the catalog service either, and no type reports a failed one (the switch, not an address that fails).
 
 import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
@@ -36,10 +36,10 @@ async function launched(t: TestContext, catalog: string | undefined) {
 		].join("\n"),
 	);
 	await writeFile(log, "");
-	// As if the shell named pi.dev: the test's own setting wins.
+	// As if the shell named the catalog service: the test's own setting wins.
 	const env = {
 		...process.env,
-		P3_CATALOG_URL: "https://pi.dev",
+		P3_CATALOG_URL: "https://catalog.example.com",
 		NODE_OPTIONS: `--import ${pathToFileURL(hook).href}`,
 	};
 	let stderr = "";

@@ -1,5 +1,5 @@
-import type { AgentTool, AgentToolCall } from "@earendil-works/pi-agent-core";
-import type { Usage } from "@earendil-works/pi-ai";
+import type { AgentTool, AgentToolCall } from "@rezalabs/pi-agent-core";
+import type { Usage } from "@rezalabs/pi-ai";
 import { Type } from "typebox";
 import { describe, expect, it } from "vitest";
 import {
@@ -95,6 +95,36 @@ describe("NestedToolCallRunner", () => {
 		// The record is taken once.
 		expect(runner.takeRecord("call")).toBeUndefined();
 		expect(runner.takeRecord("other")).toBeUndefined();
+	});
+
+	// Regression for #12811: a call still running when the caller finishes is cancelled, not unfinished.
+	it("marks cut-off calls cancelled when the record is taken", async () => {
+		let release!: () => void;
+		const gate = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		const slow: AgentTool = {
+			name: "slow",
+			label: "Slow",
+			description: "Slow",
+			parameters: Type.Object({}),
+			async execute() {
+				await gate;
+				return { content: [{ type: "text", text: "done" }], details: {} };
+			},
+		};
+		const { runner } = createRunner([slow]);
+		const pending = runner.execute("call", "slow", {});
+		// Let execute() register the call before the caller "finishes".
+		await Promise.resolve();
+		await Promise.resolve();
+		const summary = runner.takeRecord("call");
+		expect(summary?.calls?.calls).toEqual([
+			{ id: "call/1", name: "slow", arguments: {}, status: "cancelled", durationMs: expect.any(Number) },
+		]);
+		expect(summary?.calls?.complete).toBe(true);
+		release();
+		await pending;
 	});
 
 	it("records calls of nested tools on the model-issued call", async () => {

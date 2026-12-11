@@ -1,4 +1,4 @@
-import type { EditorTheme, MarkdownTheme, SelectListTheme, SettingsListTheme } from "@earendil-works/pi-tui";
+import type { EditorTheme, MarkdownTheme, SelectListTheme, SettingsListTheme } from "@rezalabs/pi-tui";
 import type { Theme } from "./theme.ts";
 
 /**

@@ -13,8 +13,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it, mock } from "node:test";
 import { fileURLToPath } from "node:url";
-import { createHttp } from "@earendil-works/chord/http";
-import { openNodeSqliteDatabase } from "@earendil-works/chord/sqlite/node";
+import { createHttp } from "@rezalabs/chord/http";
+import { openNodeSqliteDatabase } from "@rezalabs/chord/sqlite/node";
 import {
 	BACKGROUND_CONTEXT as context,
 	createHost,

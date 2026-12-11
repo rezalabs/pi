@@ -666,6 +666,12 @@ describe("StreamableHttpTransport", () => {
 		}
 	});
 
+	// Regression for #12915: fetch refuses bad ports with only "fetch failed"; fail with the reason instead.
+	it("rejects URLs on fetch bad ports with an explanation", () => {
+		expect(() => new StreamableHttpTransport({ url: "http://127.0.0.1:10080/mcp" })).toThrow(/bad-ports list/);
+		expect(() => new StreamableHttpTransport({ url: "http://127.0.0.1:8080/mcp" })).not.toThrow();
+	});
+
 	it("classifies an expired established session", async () => {
 		let posts = 0;
 		const { url } = await startServer(async (request, response, requests) => {

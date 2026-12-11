@@ -29,8 +29,8 @@ import {
 	type RegistryTable,
 	type RegistryValue,
 	type Watchable,
-} from "@earendil-works/chord";
-import { awaitWithContext, BACKGROUND_CONTEXT, type Context, withoutAbortSignal } from "@earendil-works/chord/context";
+} from "@rezalabs/chord";
+import { awaitWithContext, BACKGROUND_CONTEXT, type Context, withoutAbortSignal } from "@rezalabs/chord/context";
 import {
 	createHttp,
 	Http,
@@ -39,9 +39,9 @@ import {
 	type HttpRequest,
 	type HttpResponse,
 	type ListenAddress,
-} from "@earendil-works/chord/http";
-import { createPlugins, type PluginsError, type PluginsState, type RolloutStep } from "@earendil-works/chord/plugins";
-import { type PageAssets, pageScripts, WEB_PREFIX, webSurface } from "@earendil-works/chord/surfaces";
+} from "@rezalabs/chord/http";
+import { createPlugins, type PluginsError, type PluginsState, type RolloutStep } from "@rezalabs/chord/plugins";
+import { type PageAssets, pageScripts, WEB_PREFIX, webSurface } from "@rezalabs/chord/surfaces";
 import * as v1 from "@earendil-works/p3/v1";
 import { MyAnswer, reportError, Server, Session, SessionKind, until } from "@earendil-works/p3/v1";
 import * as v1server from "@earendil-works/p3/v1/server";

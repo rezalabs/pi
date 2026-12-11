@@ -8,7 +8,7 @@ import {
 	getSupportedThinkingLevels,
 	InMemoryModelsStore,
 	type Model,
-} from "@earendil-works/pi-ai";
+} from "@rezalabs/pi-ai";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { AuthStorage } from "../src/core/auth-storage.ts";
 import { ModelRuntime } from "../src/core/model-runtime.ts";
@@ -135,6 +135,29 @@ describe("ModelRuntime virtual models", () => {
 
 		const high = await runtime.resolveModel(virtual, messages, { reason: "user", thinkingLevel: "high" });
 		expect(high).toEqual({ model: large, thinkingLevel: "high" });
+	});
+
+	// Regression for #12770: disposing the session that replaced a registration restores the previous one.
+	it("restores the previous registration when the replacing one is removed", async () => {
+		const requests: ModelRouteRequest[] = [];
+		const { runtime, virtual } = await createRuntime(requests);
+		const replacement: VirtualModelDefinition = {
+			provider: "router",
+			id: "auto",
+			name: "Auto replacement",
+			route: () => ({ model: runtime.getModel("faux", "small")!, thinkingLevel: "low" }),
+		};
+		runtime.registerVirtualModel(replacement);
+		await runtime.refresh({ allowNetwork: false });
+		expect((await runtime.resolveModel(virtual, [], { reason: "user", thinkingLevel: "high" })).model.id).toBe(
+			"small",
+		);
+
+		runtime.removeVirtualModelRegistration(replacement);
+		await runtime.refresh({ allowNetwork: false });
+		expect((await runtime.resolveModel(virtual, [], { reason: "user", thinkingLevel: "high" })).model.id).toBe(
+			"large",
+		);
 	});
 
 	it("reports the failed request of a retry separately from the latest successful response", async () => {

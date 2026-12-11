@@ -6,12 +6,12 @@
 
 /// <reference path="./css.d.ts" />
 
-import { type ConnectionState, defineRegistry, type TableItem } from "@earendil-works/chord";
-import { useRegistry } from "@earendil-works/chord/react";
+import { type ConnectionState, defineRegistry, type TableItem } from "@rezalabs/chord";
+import { useRegistry } from "@rezalabs/chord/react";
 import { type ComponentType, useEffect, useMemo, useSyncExternalStore } from "react";
 import { BACKGROUND_CONTEXT, reportError } from "./index.ts";
 
-export * from "@earendil-works/chord/react";
+export * from "@rezalabs/chord/react";
 // The icons p3 offers web facets, by name: Elanor's whole set would weigh 695 KB gzipped in every page, so a plugin
 // imports icons from here (one outside the set fails its type check) and a new one is an API addition.
 export {
@@ -60,8 +60,8 @@ export {
 	WarningIcon,
 } from "@earendil-works/elanor-icons-react";
 // The shapes of a conversation as Durable and pi-ai give them, for views of a transcript (types only: nothing loads).
-export type { AssistantMessage, ToolCall, ToolResultMessage, UserMessage } from "@earendil-works/pi-ai";
-export type { ConversationView, EntryRecord, LiveState } from "@earendil-works/pi-durable";
+export type { AssistantMessage, ToolCall, ToolResultMessage, UserMessage } from "@rezalabs/pi-ai";
+export type { ConversationView, EntryRecord, LiveState } from "@rezalabs/pi-durable";
 export * from "../../../plugins/layout/contract.web.tsx";
 export * from "../../../plugins/things/contract.web.tsx";
 

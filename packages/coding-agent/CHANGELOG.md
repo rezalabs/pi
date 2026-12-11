@@ -1,5 +1,50 @@
 # Changelog
 
+## [Unreleased]
+
+## [1.7.1] - 2026-12-11
+
+### Breaking Changes
+
+- This fork is published as `@rezalabs/pi` instead of `@earendil-works/pi-coding-agent`. Install and self-update now use the new name (`npm install -g @rezalabs/pi`); the `pi` command and the `~/.pi/agent` profile are unchanged
+- Removed the pi.dev latest-version check, the startup update banner, and Pi self-update (including the `PI_SELF_UPDATE_COMMAND` environment variable and `selfUpdateCommand` setting, which are no longer read). `pi update` still updates installed packages and prints the npm command for updating Pi itself
+- Removed the `/share` command (Radius artifact and GitHub gist upload), the `sessionShareDestination` setting, and the `PI_SHARE_VIEWER_URL` environment variable. `/export` still saves sessions locally as HTML or JSONL
+- Removed the `/arminsayshi` and `/dementedelves` easter eggs and the header logo click easter egg
+- Removed the `/bug` command and bug report upload (including the `PI_RADIUS_GATEWAY` environment variable); crash and lost-terminal notices are still recorded locally and shown at the next start
+- Removed Radius integrations beyond its model provider: signing in no longer auto-configures a Radius MCP server, Radius is no longer promoted in `/login` or preferred for default model selection, and its selector brand animation was removed. Radius sign-in and models are unchanged
+- `getShellConfig()` returns `commandTransport: "env"` for Git Bash and other `bash.exe` on Windows, except WSL launchers: the command goes in the environment variable named by the new `SHELL_COMMAND_ENV_VAR` export, not after `args`. Extensions that spawn the shell from `getShellConfig()` must set that variable; appending the command to `args` now fails with an error
+
+### Fixed
+
+- Fixed WSL detection when the `WSLENV` and `WSL_DISTRO_NAME` environment variables are absent
+- Fixed `$` characters being lost in exported HTML sessions, and fixed the exported session header to count all usage (compaction, tool results, cache warming)
+- Fixed `/tree` branch summaries leaving out the selected user or custom message; selecting the current leaf now moves to its parent and puts its text in the editor
+- Fixed pi exiting without cleanup when its terminal goes away (for example a Windows console host exiting, which raises `EPIPE` instead of `SIGHUP`): the aborted turn is saved, `session_shutdown` runs, and the next start shows why pi exited. Unrelated `EPIPE` errors are now reported as crashes instead of exiting silently
+- Fixed bash commands on Windows running only partly, with exit code 0, under Git Bash when longer than about 8 KB or made of newline-separated words without spaces; the command now travels in an environment variable. Known limitation unchanged from upstream: timeouts of a single long-running Cygwin command can hang because the child loses its parent link for `taskkill /T`
+- Fixed llama.cpp models showing a wrong 128000 context window when unloaded, and fixed the llama.cpp catalog not refreshing from `LLAMA_BASE_URL` without a stored credential
+- Fixed skill name and description handling retaining parsed `SKILL.md` content
+- Fixed `auth print --model` not resolving providers configured only through environment variables or `models.json`
+- Fixed project packages with `autoload: false` being installed or update-checked over the global package they only modify
+- Fixed `~` in exclusion and exact path patterns expanding against the OS home directory instead of `HOME` on Windows, so exclusions could miss files that the matching inclusion found
+- Fixed package override patterns written by the config selector using Windows backslashes; settings patterns are now stored in POSIX form on every platform
+- Fixed two prompts reaching an idle session in the same tick both starting a run; the second now queues into the first run (or fails with the usual `streamingBehavior` error) instead of throwing `Agent is already processing a prompt`
+- Updated `minimatch` to 11.0.9 (fixes GHSA-cf2h-pxjq-68xw, GHSA-hqmv-qgp3-jx75, GHSA-c859-jr93-m5j4) and `cross-spawn` to 7.1.2 (fixes GHSA-ghv9-86vm-4v8m)
+- Fixed the `/model` selector not applying a scoped model's per-model thinking level; it now matches Ctrl+P cycling ([#12833](https://github.com/earendil-works/pi/issues/12833))
+- Fixed RPC `prompt` responses waiting for pre-run compaction and timing out at 30 seconds; the `started` verdict now acknowledges acceptance immediately, and a failed run preparation still settles the wait ([#12927](https://github.com/earendil-works/pi/issues/12927))
+- Fixed follow-up messages queued before an abort staying stuck in the queue; they now run once the aborted turn settles ([#12793](https://github.com/earendil-works/pi/issues/12793))
+- Fixed compaction keeping far more than `keepRecentTokens` with OpenAI Responses reasoning models: encrypted reasoning signatures on empty thinking blocks now count toward the estimate ([#12803](https://github.com/earendil-works/pi/issues/12803))
+- Fixed deferred MCP tools restored on resume being dropped on the first prompt when their server was still connecting; the first prompt now waits for those servers too ([#12888](https://github.com/earendil-works/pi/issues/12888))
+- Fixed `nestedCalls` recording cancelled codemode calls as `unfinished` with `complete: false`; cut-off calls now record as `cancelled` ([#12811](https://github.com/earendil-works/pi/issues/12811))
+- Fixed codemode progress updates growing quadratically with the number of nested calls (a script retrying a read in a loop could OOM the host); the recorded call list is now capped like the core recorder ([#12624](https://github.com/earendil-works/pi/issues/12624))
+- Fixed parallel image reads hanging forever when a resize worker stopped responding; workers now have a deadline and the image is reported not inlinable instead of blocking the turn ([#12680](https://github.com/earendil-works/pi/issues/12680))
+- Fixed `.agents/skills` roots honoring `.gitignore`/`.ignore` files inside them, which made managed skills invisible; ignore files now apply only to `.pi/skills` and the agent-dir skills root ([#12646](https://github.com/earendil-works/pi/issues/12646))
+- Fixed invalid JSON in `keybindings.json` failing silently; startup and reload now warn with the file path and parse error ([#12739](https://github.com/earendil-works/pi/issues/12739))
+- Fixed disposing a session that shares a `ModelRuntime` breaking virtual models it re-registered ("extension ctx is stale" for every later request); disposal now restores the previous registration ([#12770](https://github.com/earendil-works/pi/issues/12770))
+- Fixed older grey status messages adopting the newest status text after a theme change; each status line now owns its text ([#12889](https://github.com/earendil-works/pi/issues/12889))
+- Fixed multi-line input starting with `!` (for example pasted code) executing as a bash command; only single-line input is treated as a `!` command ([#12830](https://github.com/earendil-works/pi/issues/12830))
+- Changed MCP OAuth sign-in to always use dynamic client registration; the hosted Client ID Metadata Documents flow is no longer used
+- Changed the model catalog to be sourced from data files committed in this repository; builds no longer fetch a live catalog, and the runtime catalog overlay now requires an explicitly configured catalog base URL
+
 ## [1.7.0] - 2026-11-27
 
 ### New Features

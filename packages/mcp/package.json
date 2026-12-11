@@ -1,6 +1,6 @@
 {
-	"name": "@earendil-works/pi-mcp",
-	"version": "1.7.0",
+	"name": "@rezalabs/pi-mcp",
+	"version": "1.7.1",
 	"description": "Standalone Model Context Protocol client for pi and other applications",
 	"type": "module",
 	"main": "./dist/index.js",
@@ -44,14 +44,14 @@
 	"license": "MIT",
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/earendil-works/pi.git",
+		"url": "git+https://github.com/rezalabs/pi.git",
 		"directory": "packages/mcp"
 	},
 	"engines": {
 		"node": ">=22.19.0"
 	},
 	"dependencies": {
-		"cross-spawn": "7.0.6"
+		"cross-spawn": "7.1.2"
 	},
 	"devDependencies": {
 		"@types/cross-spawn": "6.0.6",

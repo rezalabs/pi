@@ -244,14 +244,16 @@ Content`,
 
 				mkdirSync(join(agentDir), { recursive: true });
 				mkdirSync(join(tempDir, ".pi"), { recursive: true });
-				symlinkSync(sharedExtensionsDir, join(agentDir, "extensions"), "dir");
-				symlinkSync(sharedSkillsDir, join(agentDir, "skills"), "dir");
-				symlinkSync(sharedPromptsDir, join(agentDir, "prompts"), "dir");
-				symlinkSync(sharedThemesDir, join(agentDir, "themes"), "dir");
-				symlinkSync(sharedExtensionsDir, join(tempDir, ".pi", "extensions"), "dir");
-				symlinkSync(sharedSkillsDir, join(tempDir, ".pi", "skills"), "dir");
-				symlinkSync(sharedPromptsDir, join(tempDir, ".pi", "prompts"), "dir");
-				symlinkSync(sharedThemesDir, join(tempDir, ".pi", "themes"), "dir");
+				// Use junction on Windows to avoid EPERM when symlink privileges are unavailable.
+				const directoryLinkType = process.platform === "win32" ? "junction" : "dir";
+				symlinkSync(sharedExtensionsDir, join(agentDir, "extensions"), directoryLinkType);
+				symlinkSync(sharedSkillsDir, join(agentDir, "skills"), directoryLinkType);
+				symlinkSync(sharedPromptsDir, join(agentDir, "prompts"), directoryLinkType);
+				symlinkSync(sharedThemesDir, join(agentDir, "themes"), directoryLinkType);
+				symlinkSync(sharedExtensionsDir, join(tempDir, ".pi", "extensions"), directoryLinkType);
+				symlinkSync(sharedSkillsDir, join(tempDir, ".pi", "skills"), directoryLinkType);
+				symlinkSync(sharedPromptsDir, join(tempDir, ".pi", "prompts"), directoryLinkType);
+				symlinkSync(sharedThemesDir, join(tempDir, ".pi", "themes"), directoryLinkType);
 
 				const result = await packageManager.resolve();
 
@@ -876,7 +878,8 @@ Content`,
 			const realAgentDir = join(tempDir, "dotfiles", "agent");
 			mkdirSync(realAgentDir, { recursive: true });
 			const linkedAgentDir = join(tempDir, "linked-agent");
-			symlinkSync(realAgentDir, linkedAgentDir, "dir");
+			// Use junction on Windows to avoid EPERM when symlink privileges are unavailable.
+			symlinkSync(realAgentDir, linkedAgentDir, process.platform === "win32" ? "junction" : "dir");
 			packageManager = new DefaultPackageManager({
 				cwd: tempDir,
 				agentDir: linkedAgentDir,
@@ -2929,6 +2932,40 @@ export default function(api) { api.registerTool({ name: "test", description: "te
 			expect(updateGitSpy).toHaveBeenCalledTimes(4);
 			expect(maxConcurrentNpmUpdates).toBeGreaterThan(1);
 			expect(maxConcurrentGitUpdates).toBeGreaterThan(1);
+		});
+
+		it("should not install or check autoload-disabled project deltas over user packages", async () => {
+			const userPath = join(agentDir, "npm", "node_modules", "pi-tools");
+			mkdirSync(userPath, { recursive: true });
+			writeFileSync(join(userPath, "package.json"), JSON.stringify({ name: "pi-tools", version: "1.0.0" }));
+			settingsManager.setPackages(["npm:pi-tools@1.0.0"]);
+			settingsManager.setProjectPackages([
+				{ source: "npm:pi-tools", autoload: false, extensions: ["-extensions/foo.ts"] },
+			]);
+			vi.spyOn(packageManager as any, "runCommandCapture").mockResolvedValue('"1.2.3"');
+			vi.spyOn(packageManager as any, "runCommand").mockRejectedValue(new Error("unexpected install"));
+
+			await packageManager.update();
+			await packageManager.update("npm:pi-tools");
+
+			// A stale project copy from earlier versions must not trigger an update notice.
+			const projectPath = join(tempDir, ".pi", "npm", "node_modules", "pi-tools");
+			mkdirSync(projectPath, { recursive: true });
+			writeFileSync(join(projectPath, "package.json"), JSON.stringify({ name: "pi-tools", version: "1.0.0" }));
+			expect(await packageManager.checkForAvailableUpdates()).toEqual([]);
+		});
+
+		it("should update autoload-disabled project packages without a user package", async () => {
+			settingsManager.setProjectPackages([{ source: "npm:pi-tools", autoload: false }]);
+			const runCommandSpy = vi.spyOn(packageManager as any, "runCommand").mockResolvedValue(undefined);
+
+			await packageManager.update();
+
+			expect(runCommandSpy).toHaveBeenCalledWith(
+				"npm",
+				expect.arrayContaining(["pi-tools@latest", realpathSync(join(tempDir, ".pi", "npm"))]),
+				undefined,
+			);
 		});
 
 		it("should warn when an npm update leaves the installed version unchanged", async () => {

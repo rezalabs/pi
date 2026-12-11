@@ -2,9 +2,9 @@
 
 `node catalog/generate.ts` (`npm run generate-models`) fetches upstream catalogs and writes the built-in model catalog:
 
-- `src/providers/data/<provider>.json`: model values, grouped by API (gitignored)
+- `src/providers/data/<provider>.json`: model values, grouped by API (committed; this is the data builds and tests use)
 - `src/providers/<provider>.models.ts` and `src/models.generated.ts`: typed wrappers (committed)
-- with `--json-output <dir>`: the public catalog JSON served by pi.dev
+- with `--json-output <dir>`: the public catalog JSON formerly served to released clients (still emitted for inspection; nothing serves it by default in this fork)
 
 ## Layout
 
@@ -44,12 +44,10 @@ export default defineProvider({
 
 ## Released clients
 
-pi.dev serves each published catalog to every released pi at or above `MINIMUM_PI_VERSION` (`scripts/model-catalog-minimum-version.mjs` in the repository root). Released clients use it within hours, without updating pi, and combine it with their own code's defaults, such as `detectCompat()` in `src/api/openai-completions.ts`.
+This fork does not publish its catalog to a service. Released clients use the data committed in `src/providers/data/` and shipped in the npm tarballs; there is no remote overlay by default (SDK callers may configure `catalogBaseUrl` on `ModelRuntime`, in which case deferred catalog changes must still work with the client code that fetches them).
 
-A catalog change must therefore work with the latest release's code, not only with the code in the same commit. Example: a new code default makes `supportsDeveloperRole: false` redundant for a provider, so the line is removed from the catalog. Released clients still default to `true` and start sending the `developer` role, which the provider rejects.
-
-If a catalog change needs new code, either keep the catalog working with old code (add explicit values; remove nothing old clients rely on), or set `MINIMUM_PI_VERSION` to the next release in the same commit. Clients below the minimum keep the last catalog published for them and receive no further catalog updates. `npm run check:model-catalog-compat` only catches type errors against the latest release, not changed behavior.
+A catalog change therefore ships with the release that contains it and only needs to work with the code in the same commit. Still prefer explicit values over relying on new code defaults when the same data can be consumed by older embeds, and check the generated diff for unintended model removals: tests reference model IDs literally and break when regeneration drops one.
 
 ## Checking changes
 
-`npm run diff:model-catalog -- [provider ...]` from the repository root generates the catalog at `HEAD` and in the worktree and prints the JSON differences.
+`npm run diff:model-catalog -- [provider ...]` from the repository root generates the catalog at `HEAD` and in the worktree and prints the JSON differences. After regenerating, run `npm run check:model-data` and `npm run check` from the repository root.

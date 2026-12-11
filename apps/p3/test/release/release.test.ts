@@ -14,7 +14,7 @@ import { join } from "node:path";
 import { after, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { BACKGROUND_CONTEXT as context } from "@earendil-works/chord/context";
+import { BACKGROUND_CONTEXT as context } from "@rezalabs/chord/context";
 import { until } from "@earendil-works/p3/v1";
 import { ownerClient, ownerCookie } from "@earendil-works/p3/v1/testing";
 import { ThisDevice } from "../../plugins/environments/contract.ts";

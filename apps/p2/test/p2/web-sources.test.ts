@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { buildBase, WEB_PREFIX } from "@earendil-works/chord/surfaces";
+import { buildBase, WEB_PREFIX } from "@rezalabs/chord/surfaces";
 import { WEB_ENTRY, WEB_RESOLUTION } from "../../src/hosts/web/base.ts";
 
 const REPOSITORY = fileURLToPath(new URL("../../../../", import.meta.url));

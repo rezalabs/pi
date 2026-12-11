@@ -169,10 +169,10 @@ checkout resolves `source`; an install resolves `types` and `import`.
 	},
 	"engines": { "node": ">=24.4.0" },
 	"dependencies": {
-		"@earendil-works/chord": "1.5.2", "@earendil-works/pi-schema": "1.5.2", "@earendil-works/pi-telemetry": "1.5.2",
+		"@rezalabs/chord": "1.5.2", "@rezalabs/pi-schema": "1.5.2", "@rezalabs/pi-telemetry": "1.5.2",
 		"esbuild": "0.28.2", "ws": "8.21.0"
 	},
-	"devDependencies": { "@earendil-works/pi-ai": "1.5.2", "@earendil-works/pi-durable": "1.5.2" }
+	"devDependencies": { "@rezalabs/pi-ai": "1.5.2", "@rezalabs/pi-durable": "1.5.2" }
 }
 ```
 
@@ -446,8 +446,8 @@ It compiles against the workspace's sources, yet the declarations name Chord thr
 resolves it. Part of `dist/api/v1/index.d.ts`:
 
 ```ts
-export * from "@earendil-works/chord";
-export { BACKGROUND_CONTEXT, type Context } from "@earendil-works/chord/context";
+export * from "@rezalabs/chord";
+export { BACKGROUND_CONTEXT, type Context } from "@rezalabs/chord/context";
 export { contribute } from "../../kit/contribute.ts";
 export { forward } from "../../kit/forward.ts";
 ```
@@ -1814,7 +1814,7 @@ p3's `tsconfig.json` used to set `declaration: false`. With declarations on, six
 
 ```text
 plugins/sessions/contract.ts(61,14): error TS2883: The inferred type of 'Sessions' cannot be named without a
-reference to 'Method' from '../../../../node_modules/@earendil-works/chord/src/contracts/schema.ts'.
+reference to 'Method' from '../../../../node_modules/@rezalabs/chord/src/contracts/schema.ts'.
 ```
 
 A contract's type is inferred and holds the types `method(...)` and `oneOf(...)` return. Chord declared them and did

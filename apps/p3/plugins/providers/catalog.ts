@@ -1,20 +1,20 @@
-// The pi.dev model catalog of a built-in provider type, as pure steps: the request (`catalogRequest`: the provider's
+// The the catalog service model catalog of a built-in provider type, as pure steps: the request (`catalogRequest`: the provider's
 // chat models, revalidated by the stored ETag, as the bundled pi-ai's version), what an answer means (`catalogAnswer`:
 // a body checked and bounded, unchanged, or a failure), how long until the next request (`catalogWait`), and the
 // overlay (`overlay`: the shipped models with a newer catalog's laid over by id). Cut from coding-agent's
 // `packages/coding-agent/src/core/remote-catalog-provider.ts` (Mario, 2026-11-26: a copy, not a move into pi-ai) to
-// what p3 uses: chat models only (pi.dev answers a map by id to a request without `?types`), nothing kept in memory,
+// what p3 uses: chat models only (the catalog service answers a map by id to a request without `?types`), nothing kept in memory,
 // no personalized catalog (OpenRouter's narrowing to a key's own models, prices and limits is not built). The catalog
 // server is trusted with model metadata only: a model's endpoint (`baseUrl`), `headers` and dispatch `api` stay the
 // shipped provider's, whatever the catalog says, so it can never choose where a login's key is sent. One request per
-// type, as decided; pi.dev also serves the whole chat catalog in one answer (`/api/models`), an alternative with one
+// type, as decided; the catalog service also serves the whole chat catalog in one answer (`/api/models`), an alternative with one
 // ETag for all. The loop that runs them is the type's (`builtin-catalogs.ts`).
 
 import type { Api, Model, Provider } from "@earendil-works/p3/v1";
 import { getBuiltinModelDataGeneratedAt } from "@earendil-works/p3/v1/server";
 import type { CatalogEntry, CatalogStatus } from "./contract.server.ts";
 
-/** Where a type requests its catalog and as whom: pi.dev picks the catalog by the client version the agent names. */
+/** Where a type requests its catalog and as whom: the catalog service picks the catalog by the client version the agent names. */
 export type CatalogNetwork = { readonly baseUrl: string; readonly userAgent: string };
 
 /** One catalog request: its address and headers, and whether it revalidates a stored body (a 304 keeps it then). */
@@ -43,7 +43,7 @@ export function catalogRequest(
 	return { url, headers, conditional };
 }
 
-/** What pi.dev answered: its status, the two headers that matter, and its body's text (read only for a 200). */
+/** What the catalog service answered: its status, the two headers that matter, and its body's text (read only for a 200). */
 export type CatalogResponse = {
 	readonly status: number;
 	readonly lastModified: string | null;
@@ -52,7 +52,7 @@ export type CatalogResponse = {
 };
 
 /**
- * What an answer means, by `kind`: a new `body` to store (a 200's catalog, or no models for a provider pi.dev keeps no
+ * What an answer means, by `kind`: a new `body` to store (a 200's catalog, or no models for a provider the catalog service keeps no
  * catalog of: 404, 501), `unchanged` (a 304 to a conditional request), or `failed` (anything else, a 304 nothing
  * asked for, and a body too large, not JSON or not a map of models; the stored entry stays).
  */
@@ -61,7 +61,7 @@ export type CatalogAnswer =
 	| { readonly kind: "unchanged" }
 	| { readonly kind: "failed" };
 
-/** The most a catalog's body may hold: bytes of text, and models (pi.dev's largest, OpenRouter's, is about 244 KB). */
+/** The most a catalog's body may hold: bytes of text, and models (the catalog service's largest, OpenRouter's, is about 244 KB). */
 export const MAX_BODY_BYTES = 4 * 1024 * 1024;
 export const MAX_MODELS = 5_000;
 
@@ -85,7 +85,7 @@ export function catalogAnswer(provider: string, request: CatalogRequest, respons
 	};
 }
 
-/** How long a catalog pi.dev answered is not requested again. */
+/** How long a catalog the catalog service answered is not requested again. */
 export const CHECK_EVERY_MS = 4 * 60 * 60_000;
 
 /** How long after a failed request the next one goes out. */
@@ -170,7 +170,7 @@ export function typeModels(provider: Provider, entry: CatalogEntry | undefined):
 }
 
 /**
- * A catalog's models from pi.dev's answer, wire input checked here: JSON, a map of chat models by id, at most
+ * A catalog's models from the catalog service's answer, wire input checked here: JSON, a map of chat models by id, at most
  * `MAX_MODELS`; an entry that is no chat definition is left out, the rest under the provider's id. `undefined` for a
  * body that is not such a map.
  */

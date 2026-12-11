@@ -47,7 +47,7 @@ session workers           one process per session: host at Session({ id }), its 
   the data directory and its immediate parent only (`files.ts`), no ancestor above it (ERNDL-1059). POSIX only: p3
   refuses to start on Windows, where a named pipe is reachable by every local user (ERNDL-1059). A socket file a
   killed holder left is cleared and taken under a kernel-owned guard (Chord's `processLock`,
-  `@earendil-works/chord/workers/child`), so two starters after a crash cannot both win; the guard is held for
+  `@rezalabs/chord/workers/child`), so two starters after a crash cannot both win; the guard is held for
   milliseconds, and a start that waits 10 s for it fails naming it (on Linux any local user can hold that name). A
   release removes the file only while it is still its own (same inode). Socket paths are short (108 bytes on Linux and Android, 103 on macOS):
   the start refuses a data directory too long for its longest socket, `supervisor.sock`.

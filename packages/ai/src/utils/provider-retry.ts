@@ -40,6 +40,9 @@ function isRetryableProviderError(error: ProviderError): boolean {
 		error.status === 408 ||
 		error.status === 409 ||
 		error.status === 429 ||
+		// NGINX 499 relayed by gateways when they drop the upstream connection (#12956). User
+		// aborts never reach this check: the retry loop throws on an aborted signal first.
+		error.status === 499 ||
 		(typeof error.status === "number" && error.status >= 500)
 	);
 }

@@ -8,9 +8,9 @@
 import assert from "node:assert/strict";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { describe, it } from "node:test";
-import { createHost, openStore, sqliteBackend } from "@earendil-works/chord";
-import { BACKGROUND_CONTEXT as context } from "@earendil-works/chord/context";
-import { NodeSqliteDatabase } from "@earendil-works/chord/sqlite/node";
+import { createHost, openStore, sqliteBackend } from "@rezalabs/chord";
+import { BACKGROUND_CONTEXT as context } from "@rezalabs/chord/context";
+import { NodeSqliteDatabase } from "@rezalabs/chord/sqlite/node";
 import { defineFacet, type P3Principal, Server } from "@earendil-works/p3/v1";
 import { OneThing, type ServerRuntime, SessionsStore } from "@earendil-works/p3/v1/server";
 import canvasServer from "../plugins/canvas/server.ts";

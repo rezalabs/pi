@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { InMemoryModelsStore } from "@earendil-works/pi-ai";
+import { InMemoryModelsStore } from "@rezalabs/pi-ai";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AuthStorage } from "../src/core/auth-storage.ts";
 import { ModelRuntime } from "../src/core/model-runtime.ts";
@@ -73,7 +73,7 @@ describe("ModelRuntime classifiers", () => {
 
 		const unconfigured = await runtime.classify(jev, context);
 		expect(unconfigured.stopReason).toBe("error");
-		expect(unconfigured.errorMessage).toContain("not configured");
+		expect(unconfigured.errorMessage).toContain("No credentials configured for provider");
 
 		await runtime.setRuntimeApiKey("typesafe", "sk-typesafe");
 		expect(await runtime.getAvailableOfType("classifier", "typesafe")).toEqual([jev]);

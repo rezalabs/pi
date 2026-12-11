@@ -56,9 +56,9 @@ import {
 	type ProviderRequestOptions,
 	type SimpleStreamOptions,
 	type StreamOptions,
-} from "@earendil-works/pi-ai";
-import * as builtinProviderCatalog from "@earendil-works/pi-ai/providers/all";
-import { personalizeOpenRouterCatalog } from "@earendil-works/pi-ai/providers/openrouter";
+} from "@rezalabs/pi-ai";
+import * as builtinProviderCatalog from "@rezalabs/pi-ai/providers/all";
+import { personalizeOpenRouterCatalog } from "@rezalabs/pi-ai/providers/openrouter";
 import {
 	assertChatModel,
 	assertClassifierInputSupported,
@@ -66,7 +66,7 @@ import {
 	assertImageModel,
 	classifierErrorResult,
 	imageErrorResult,
-} from "@earendil-works/pi-ai/utils/model-operations";
+} from "@rezalabs/pi-ai/utils/model-operations";
 import { getAgentDir } from "../config.ts";
 import { operationSignal, raceWithAbortSignal } from "../utils/abort.ts";
 import { AuthStorage as DefaultAuthStorage } from "./auth-storage.ts";
@@ -97,6 +97,8 @@ import {
 interface RegisteredVirtualModel {
 	model: Model<Api>;
 	route: VirtualModelDefinition["route"];
+	/** The registration that created this entry, so one owner's removal restores the previous owner's. */
+	definition: VirtualModelDefinition;
 }
 
 interface ModelRuntimeSnapshot {
@@ -179,7 +181,9 @@ export class ModelRuntime implements Models {
 	private readonly nativeExtensionProviders = new Map<string, Provider>();
 	private readonly extensionProviders = new Map<string, ProviderConfigInput>();
 	/** Virtual models by provider id, then model id. */
-	private readonly virtualModels = new Map<string, Map<string, RegisteredVirtualModel>>();
+	/** Registration stacks per provider/id: the top entry routes. Several sessions sharing one runtime
+	 * register the same virtual model; disposing one must restore the previous registration (#12770). */
+	private readonly virtualModels = new Map<string, Map<string, RegisteredVirtualModel[]>>();
 	private readonly compositionErrors = new Map<string, string>();
 	private readonly modelsPath: string | undefined;
 	private readonly modelNetworkEnabled: boolean;
@@ -298,7 +302,9 @@ export class ModelRuntime implements Models {
 	/** Returns the provider without virtual models, or undefined when only virtual models define it. */
 	private recomposeProvider(providerId: string): Provider | undefined {
 		const provider = this.composeProvider(providerId);
-		const virtualModels = [...(this.virtualModels.get(providerId)?.values() ?? [])].map((entry) => entry.model);
+		const virtualModels = [...(this.virtualModels.get(providerId)?.values() ?? [])].map(
+			(stack) => stack[stack.length - 1]!.model,
+		);
 		if (virtualModels.length > 0) this.models.setProvider(withVirtualModels(providerId, provider, virtualModels));
 		else if (provider) this.models.setProvider(provider);
 		else this.models.deleteProvider(providerId);
@@ -687,7 +693,7 @@ export class ModelRuntime implements Models {
 			env: options?.env,
 			signal: options?.signal,
 		});
-		if (!resolution) throw new ModelsError("auth", `Provider is not configured: ${model.provider}`);
+		if (!resolution) throw new ModelsError("auth", `No credentials configured for provider: ${model.provider}`);
 
 		const { transformHeaders, ...rawProviderOptions } = options ?? {};
 		const providerOptions = rawProviderOptions as Omit<TOptions, "transformHeaders"> & ProviderRequestOptions<TModel>;
@@ -1010,8 +1016,10 @@ export class ModelRuntime implements Models {
 		if (existing && !isVirtualModel(existing)) {
 			throw new Error(`Virtual model ${providerId}/${id} conflicts with a physical model.`);
 		}
-		const models = this.virtualModels.get(providerId) ?? new Map<string, RegisteredVirtualModel>();
-		models.set(id, { model: createVirtualModel(definition), route: (request) => definition.route(request) });
+		const models = this.virtualModels.get(providerId) ?? new Map<string, RegisteredVirtualModel[]>();
+		const stack = models.get(id) ?? [];
+		stack.push({ model: createVirtualModel(definition), route: (request) => definition.route(request), definition });
+		models.set(id, stack);
 		this.virtualModels.set(providerId, models);
 		if (!this.recomposeProvider(providerId) && !this.snapshot.configuredProviders.has(providerId)) {
 			// A provider of only virtual models needs no credentials. Mark it configured now: session
@@ -1026,7 +1034,30 @@ export class ModelRuntime implements Models {
 
 	unregisterVirtualModel(providerId: string, id: string): void {
 		const models = this.virtualModels.get(providerId);
-		if (!models?.delete(id)) return;
+		const stack = models?.get(id);
+		if (!models || !stack || stack.length === 0) return;
+		stack.pop();
+		if (stack.length === 0) models.delete(id);
+		this.afterVirtualModelRemoved(providerId, models);
+	}
+
+	/**
+	 * Remove one specific registration (used when its owning session is disposed), restoring the
+	 * registration it replaced, if any. No-op when the definition is not registered.
+	 */
+	removeVirtualModelRegistration(definition: VirtualModelDefinition): void {
+		const { provider: providerId, id } = definition;
+		const models = this.virtualModels.get(providerId);
+		const stack = models?.get(id);
+		if (!models || !stack) return;
+		const index = stack.findIndex((entry) => entry.definition === definition);
+		if (index === -1) return;
+		stack.splice(index, 1);
+		if (stack.length === 0) models.delete(id);
+		this.afterVirtualModelRemoved(providerId, models);
+	}
+
+	private afterVirtualModelRemoved(providerId: string, models: Map<string, RegisteredVirtualModel[]>): void {
 		if (models.size === 0) this.virtualModels.delete(providerId);
 		this.recomposeProvider(providerId);
 		this.updateModelSnapshot();
@@ -1054,7 +1085,8 @@ export class ModelRuntime implements Models {
 		},
 	): Promise<ModelRoute> {
 		const name = `Virtual model ${model.provider}/${model.id}`;
-		const virtual = this.virtualModels.get(model.provider)?.get(model.id);
+		const stack = this.virtualModels.get(model.provider)?.get(model.id);
+		const virtual = stack?.[stack.length - 1];
 		if (!virtual) throw new Error(`${name} is not registered.`);
 		const { failed, ...request } = options;
 		const latest = findLatestResponse(messages);

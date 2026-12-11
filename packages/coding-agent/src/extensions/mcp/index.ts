@@ -27,8 +27,9 @@
  */
 
 import { join, resolve } from "node:path";
-import { createMcpToolName, mcpNamespace, mcpServerSummary } from "@earendil-works/pi-mcp";
-import type { SelectItem } from "@earendil-works/pi-tui";
+import { getCurrentTools } from "@rezalabs/pi-ai";
+import { createMcpToolName, mcpNamespace, mcpServerSummary } from "@rezalabs/pi-mcp";
+import type { SelectItem } from "@rezalabs/pi-tui";
 import type { TSchema } from "typebox";
 import { getAgentDir } from "../../config.ts";
 import type {
@@ -1154,8 +1155,21 @@ export function createMcpExtension(options: McpExtensionOptions = {}): Extension
 		const waitForDirectServers = async (ctx: ExtensionContext) => {
 			if (waitedForStartup) return;
 			waitedForStartup = true;
+			// Tools a resumed session already loaded (e.g. via tool_search) count too: their servers must
+			// register before the first request, or pending-tool cleanup drops the restored tools (#12888).
+			// Owners are known only after connecting, so match restored names by namespace as well.
+			const restoredToolNames = getCurrentTools(ctx.sessionManager.buildSessionProjection().messages).map(
+				(tool) => tool.name,
+			);
+			const waitedFor = (server: McpServer): boolean => {
+				if (hasDirectTools(server.entry)) return true;
+				const namespace = `mcp__${server.entry.name.replace(/[^A-Za-z0-9_]/g, "_")}__`;
+				return restoredToolNames.some(
+					(name) => toolOwners.get(name)?.split("\0", 1)[0] === server.entry.name || name.startsWith(namespace),
+				);
+			};
 			const ready = servers.flatMap((server) =>
-				isEnabled(server) && hasDirectTools(server.entry) && server.ready ? [server.ready] : [],
+				isEnabled(server) && waitedFor(server) && server.ready ? [server.ready] : [],
 			);
 			if (ready.length === 0) return;
 			let timer: NodeJS.Timeout | undefined;

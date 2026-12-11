@@ -11,8 +11,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it, mock, type TestContext } from "node:test";
 import { setImmediate as tick } from "node:timers/promises";
-import { createHost, type HostError } from "@earendil-works/chord";
-import { type Context, BACKGROUND_CONTEXT as context, withAbortSignal } from "@earendil-works/chord/context";
+import { createHost, type HostError } from "@rezalabs/chord";
+import { type Context, BACKGROUND_CONTEXT as context, withAbortSignal } from "@rezalabs/chord/context";
 import {
 	contribute,
 	defineFacet,

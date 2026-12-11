@@ -470,6 +470,10 @@ export async function authorizeMcp(provider: OAuthClientProvider, options: OAuth
 	try {
 		return await runFlow(provider, options, use);
 	} catch (error) {
+		// An authorization code is single-use and bound to its PKCE verifier and client: retrying the
+		// exchange cannot succeed, and invalidating first would delete working tokens or the verifier
+		// the error needs to be understood against. Surface the server's error as-is (#12873).
+		if (options.authorizationCode) throw error;
 		if (error instanceof OAuthError && ["invalid_client", "unauthorized_client"].includes(error.code)) {
 			// A refresh keeps a pending authorization's `state` and verifier: they are the user's sign-in. A client
 			// stored meanwhile (by a sign-in that completed) is not the one the server rejected, so it stays.

@@ -1,8 +1,8 @@
-import { awaitWithContext, BACKGROUND_CONTEXT, type Context, withoutAbortSignal } from "@earendil-works/chord/context";
-import { type Op, PendingOps, track } from "@earendil-works/chord/delta";
-import type { JsonValue } from "@earendil-works/chord/json";
-import { Watch, type WatchEnd } from "@earendil-works/chord/watch";
-import type { SpanAttributes } from "@earendil-works/pi-telemetry";
+import { awaitWithContext, BACKGROUND_CONTEXT, type Context, withoutAbortSignal } from "@rezalabs/chord/context";
+import { type Op, PendingOps, track } from "@rezalabs/chord/delta";
+import type { JsonValue } from "@rezalabs/chord/json";
+import { Watch, type WatchEnd } from "@rezalabs/chord/watch";
+import type { SpanAttributes } from "@rezalabs/pi-telemetry";
 import {
 	type AnyDocToken,
 	addressId,

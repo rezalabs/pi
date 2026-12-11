@@ -1,14 +1,51 @@
-import { describe, expect, it, vi } from "vitest";
-import { KEYBINDINGS, useWindowsKeybindings } from "../src/core/keybindings.ts";
+import { mkdtempSync, rmSync, writeFileSync } from "fs";
+import { tmpdir } from "os";
+import { join } from "path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { KEYBINDINGS, KeybindingsManager, useWindowsKeybindings } from "../src/core/keybindings.ts";
+
+// WSL detection itself is covered by wsl.test.ts; here it is stubbed so the results do not depend on the host.
+const mocks = vi.hoisted(() => ({ isWSL: vi.fn<(platform?: NodeJS.Platform, env?: NodeJS.ProcessEnv) => boolean>() }));
+vi.mock("../src/utils/wsl.ts", () => ({ isWSL: mocks.isWSL }));
+
+describe("keybindings file loading", () => {
+	let agentDir: string;
+	beforeEach(() => {
+		agentDir = mkdtempSync(join(tmpdir(), "pi-keybindings-"));
+	});
+	afterEach(() => {
+		rmSync(agentDir, { recursive: true, force: true });
+		vi.restoreAllMocks();
+	});
+
+	// Regression for #12739: invalid JSON must warn instead of silently dropping custom bindings.
+	it("warns when keybindings.json cannot be parsed", () => {
+		writeFileSync(join(agentDir, "keybindings.json"), "{ not json", "utf-8");
+		const error = vi.spyOn(console, "error").mockImplementation(() => {});
+		const manager = KeybindingsManager.create(agentDir);
+		// Falls back to the built-in defaults, with the warning above explaining why custom bindings are missing.
+		expect(manager.getEffectiveConfig()["app.exit"]).toBe("ctrl+d");
+		expect(error).toHaveBeenCalledWith(
+			expect.stringContaining(`Could not read keybindings file ${join(agentDir, "keybindings.json")}`),
+		);
+	});
+});
 
 describe("Windows keybinding defaults", () => {
+	beforeEach(() => {
+		mocks.isWSL.mockReset();
+		mocks.isWSL.mockReturnValue(false);
+	});
+
 	it("uses Windows keybindings on native Windows", () => {
 		expect(useWindowsKeybindings("win32", {})).toBe(true);
 	});
 
-	it("uses Windows keybindings in WSL without relying on Windows Terminal detection", () => {
-		expect(useWindowsKeybindings("linux", { WSL_DISTRO_NAME: "Ubuntu" })).toBe(true);
-		expect(useWindowsKeybindings("linux", { WSL_INTEROP: "/run/WSL/123_interop" })).toBe(true);
+	it("uses Windows keybindings in WSL, detected by the shared WSL check", () => {
+		mocks.isWSL.mockReturnValue(true);
+		const env = { WSL_DISTRO_NAME: "Ubuntu" };
+		expect(useWindowsKeybindings("linux", env)).toBe(true);
+		expect(mocks.isWSL).toHaveBeenCalledWith("linux", env);
 	});
 
 	it("does not use Windows keybindings from WT_SESSION alone", () => {
@@ -22,13 +59,12 @@ describe("Windows keybinding defaults", () => {
 
 	it("keeps ctrl+v as a paste key on WSL", async () => {
 		if (process.platform !== "linux") return;
-		vi.stubEnv("WSL_DISTRO_NAME", "Ubuntu");
+		mocks.isWSL.mockReturnValue(true);
 		vi.resetModules();
 		try {
 			const { KEYBINDINGS: wslKeybindings } = await import("../src/core/keybindings.ts");
 			expect(wslKeybindings["app.clipboard.pasteImage"].defaultKeys).toEqual(["alt+v", "ctrl+v"]);
 		} finally {
-			vi.unstubAllEnvs();
 			vi.resetModules();
 		}
 	});

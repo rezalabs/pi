@@ -9,11 +9,11 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { BACKGROUND_CONTEXT as context } from "@earendil-works/chord/context";
-import { createModels } from "@earendil-works/pi-ai/models";
-import { fauxAssistantMessage, fauxProvider, fauxText, fauxToolCall } from "@earendil-works/pi-ai/providers/faux";
-import { CodemodeSandbox } from "@earendil-works/pi-codemode";
-import { num, obj, str } from "@earendil-works/pi-schema";
+import { BACKGROUND_CONTEXT as context } from "@rezalabs/chord/context";
+import { createModels } from "@rezalabs/pi-ai/models";
+import { fauxAssistantMessage, fauxProvider, fauxText, fauxToolCall } from "@rezalabs/pi-ai/providers/faux";
+import { CodemodeSandbox } from "@rezalabs/pi-codemode";
+import { num, obj, str } from "@rezalabs/pi-schema";
 import { createCodemodeTool } from "../src/codemode/codemode.ts";
 import { createRegistry, defineExtension, defineTool, Harness } from "../src/index.ts";
 import { openNodeSqliteStorage } from "../src/storage/sqlite/node.ts";

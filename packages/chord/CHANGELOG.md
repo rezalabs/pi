@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+## [1.7.1] - 2026-12-11
+
+### Changed
+
+- Package renamed from `@earendil-works/chord` to `@rezalabs/chord`; update dependencies and imports. No API changes
+
 ## [1.7.0] - 2026-11-27
 
 ### Breaking Changes

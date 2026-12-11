@@ -1,5 +1,22 @@
 # Changelog
 
+## [Unreleased]
+
+## [1.7.1] - 2026-12-11
+
+### Changed
+
+- Package renamed from `@earendil-works/pi-mcp` to `@rezalabs/pi-mcp`; update dependencies and imports. No API changes
+
+### Fixed
+
+- Fixed `StdioTransport` leaving a server's process group behind when the server exited on its own, and hanging in `close()` past its deadline when pipes stayed open
+- Fixed stdio MCP servers on Windows surviving their host process when the host exits without closing them
+- Fixed `OAuthCallbackServer` throwing instead of answering 400 to a request target that is not a URL
+- Updated `cross-spawn` to 7.1.2 (fixes GHSA-ghv9-86vm-4v8m)
+- Fixed `authorizeMcp` retrying a failed authorization code exchange with the same single-use code, which invalidated working credentials and masked the server's OAuth error; the original error now surfaces unchanged ([#12873](https://github.com/earendil-works/pi/issues/12873))
+- Fixed Streamable HTTP servers on fetch bad ports failing with an unexplained "fetch failed"; connecting now reports the blocked port and the reason ([#12915](https://github.com/earendil-works/pi/issues/12915))
+
 ## [1.7.0] - 2026-11-27
 
 ## [1.6.1] - 2026-11-25

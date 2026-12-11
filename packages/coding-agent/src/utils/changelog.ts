@@ -8,9 +8,10 @@ export interface ChangelogEntry {
 	content: string;
 }
 
-const GITHUB_REPO = "earendil-works/pi";
+const GITHUB_REPO = "rezalabs/pi";
 const CHANGELOG_LINK_BASE_PATH = "packages/coding-agent";
 const LEGACY_REPO_RE = /^https:\/\/github\.com\/(?:badlogic|earendil-works)\/pi-mono(?=\/|$)/;
+// Old upstream blob/tree links canonicalize to this repo; issue/PR links stay with the upstream project.
 const URL_SCHEME_RE = /^[a-z][a-z0-9+.-]*:/i;
 const INLINE_MARKDOWN_LINK_RE = /(!?\[[^\]\n]+\]\()([^\s)]+)((?:\s+[^)]*)?\))/g;
 
@@ -67,7 +68,17 @@ function isDirectoryTarget(originalPath: string, repositoryPath: string): boolea
 }
 
 function normalizeChangelogLinkTarget(target: string, tag: string): string {
-	let canonicalTarget = target.replace(LEGACY_REPO_RE, `https://github.com/${GITHUB_REPO}`);
+	// Old pi-mono repo: issue/PR links belong to the upstream project; source links move to this repo.
+	let canonicalTarget = target.replace(LEGACY_REPO_RE, (match, offset: number, whole: string) => {
+		const rest = whole.slice(offset + match.length);
+		return rest.startsWith("/issues/") || rest.startsWith("/pull/")
+			? "https://github.com/earendil-works/pi"
+			: `https://github.com/${GITHUB_REPO}`;
+	});
+	canonicalTarget = canonicalTarget.replace(
+		/^https:\/\/github\.com\/earendil-works\/pi(?=\/(?:blob|tree)\/|$)/,
+		`https://github.com/${GITHUB_REPO}`,
+	);
 	const repoUrl = `https://github.com/${GITHUB_REPO}`;
 
 	for (const route of ["blob", "tree"]) {

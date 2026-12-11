@@ -8,10 +8,10 @@ import {
 	type RefState,
 	type Registry,
 	type RegistryValue,
-} from "@earendil-works/chord";
-import type { Context } from "@earendil-works/chord/context";
-import { BACKGROUND_CONTEXT, withAbortSignal } from "@earendil-works/chord/context";
-import type { NativeWatchable, Watchable } from "@earendil-works/chord/watch";
+} from "@rezalabs/chord";
+import type { Context } from "@rezalabs/chord/context";
+import { BACKGROUND_CONTEXT, withAbortSignal } from "@rezalabs/chord/context";
+import type { NativeWatchable, Watchable } from "@rezalabs/chord/watch";
 
 /** What every held reference has: its state (loading, live, failed, ended) and its release. */
 export type HeldRef = { readonly state: NativeWatchable<RefState>; release(): void };

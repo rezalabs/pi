@@ -6,15 +6,15 @@
 // sends it to the server's store every second, as Chord's kit worker does; off, its host uses Chord's NOOP adapter.
 
 import { setTimeout as sleep } from "node:timers/promises";
-import { isChordError } from "@earendil-works/chord";
-import { filesFacet } from "@earendil-works/chord/app/files";
-import { nodeCompression } from "@earendil-works/chord/compression";
-import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
-import { sendWorkerTelemetry, TelemetryRecorder } from "@earendil-works/chord/telemetry-ingest";
-import { workerMain } from "@earendil-works/chord/workers/child";
-import { registerLazyBedrockProvider } from "@earendil-works/pi-ai/lazy-bedrock-provider";
-import { registerLazyOAuthFlows } from "@earendil-works/pi-ai/lazy-oauth";
-import { createNodePhotonImages } from "@earendil-works/pi-durable/images/node";
+import { isChordError } from "@rezalabs/chord";
+import { filesFacet } from "@rezalabs/chord/app/files";
+import { nodeCompression } from "@rezalabs/chord/compression";
+import { BACKGROUND_CONTEXT } from "@rezalabs/chord/context";
+import { sendWorkerTelemetry, TelemetryRecorder } from "@rezalabs/chord/telemetry-ingest";
+import { workerMain } from "@rezalabs/chord/workers/child";
+import { registerLazyBedrockProvider } from "@rezalabs/pi-ai/lazy-bedrock-provider";
+import { registerLazyOAuthFlows } from "@rezalabs/pi-ai/lazy-oauth";
+import { createNodePhotonImages } from "@rezalabs/pi-durable/images/node";
 import { backupConfigured } from "../runtime/backup.ts";
 import { createHost, hostErrorText } from "../runtime/chord.ts";
 import { configureFetch } from "../runtime/fetch.ts";

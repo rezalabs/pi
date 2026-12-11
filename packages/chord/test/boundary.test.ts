@@ -1,5 +1,5 @@
 import { readdir, readFile } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
+import { dirname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, test } from "vitest";
 
@@ -10,7 +10,7 @@ const IMPORT_SPECIFIER = /(?:import|export)\s+(?:type\s+)?(?:[^;]*?\sfrom\s*)?["
 describe("package boundary", () => {
 	// The allowed Pi packages are leaves without dependencies: pi-telemetry for Context.telemetry, pi-schema for schemas
 	// (decision "A schema package beneath pi-ai and Chord").
-	const ALLOWED = new Set(["@earendil-works/pi-telemetry", "@earendil-works/pi-schema"]);
+	const ALLOWED = new Set(["@rezalabs/pi-telemetry", "@rezalabs/pi-schema"]);
 
 	test("does not depend on Pi packages other than pi-telemetry and pi-schema, or on files outside Chord", async () => {
 		const manifest = JSON.parse(await readFile(resolve(packageDirectory, "package.json"), "utf8")) as {
@@ -18,7 +18,8 @@ describe("package boundary", () => {
 		};
 		expect(
 			Object.keys(manifest.dependencies ?? {}).filter(
-				(name) => name.startsWith("@earendil-works/pi-") && !ALLOWED.has(name),
+				(name) =>
+					(name.startsWith("@rezalabs/pi-") || name.startsWith("@earendil-works/pi-")) && !ALLOWED.has(name),
 			),
 		).toEqual([]);
 
@@ -30,9 +31,18 @@ describe("package boundary", () => {
 			for (const match of source.matchAll(IMPORT_SPECIFIER)) {
 				const specifier = match[1]!;
 				const pkg = specifier.split("/").slice(0, 2).join("/");
-				if (specifier.startsWith("@earendil-works/pi-") && !ALLOWED.has(pkg))
+				if (
+					(specifier.startsWith("@rezalabs/pi-") || specifier.startsWith("@earendil-works/pi-")) &&
+					!ALLOWED.has(pkg)
+				)
 					violations.push(`${path}: ${specifier}`);
-				if (specifier.startsWith(".") && !resolve(dirname(file), specifier).startsWith(`${sourceDirectory}/`)) {
+				if (
+					specifier.startsWith(".") &&
+					!resolve(dirname(file), specifier)
+						.split(sep)
+						.join("/")
+						.startsWith(`${sourceDirectory.split(sep).join("/")}/`)
+				) {
 					violations.push(`${path}: ${specifier}`);
 				}
 			}

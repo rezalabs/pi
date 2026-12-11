@@ -1,4 +1,4 @@
-import type { Context } from "@earendil-works/chord/context";
+import type { Context } from "@rezalabs/chord/context";
 import { addressId } from "../documents.ts";
 import type {
 	ConversationId,

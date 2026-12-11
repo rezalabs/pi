@@ -1836,6 +1836,24 @@ describe("TuiAltScreen", () => {
 		tui.stop();
 	});
 
+	// Regression for #12938: focus events must reach listeners registered after the alt-screen handler.
+	it("delivers focus events to later input listeners", async () => {
+		const terminal = new RecordingTerminal(20, 4);
+		const tui = new TuiAltScreen(terminal);
+		tui.addChild(new Text("alpha", 0, 0));
+		tui.start();
+		await terminal.waitForRender();
+		const seen: string[] = [];
+		tui.addInputListener((data) => {
+			seen.push(data);
+		});
+		terminal.sendInput("\x1b[O");
+		terminal.sendInput("\x1b[I");
+		await terminal.waitForRender();
+		assert.deepStrictEqual(seen, ["\x1b[O", "\x1b[I"]);
+		tui.stop();
+	});
+
 	it("does not repaint idle or zero-width selections on focus loss", async () => {
 		const terminal = new RecordingTerminal(20, 4);
 		const tui = new TuiAltScreen(terminal);

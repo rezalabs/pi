@@ -9,7 +9,7 @@ environments inside another environment; a triage session made by the app's serv
 
 ## Goal
 
-TriAgent (`earendil-works/pi-triagent`, today a server of its own at triagent.pi.dev) becomes an app on a Pi: the
+TriAgent (`earendil-works/pi-triagent`, today a server of its own) becomes an app on a Pi: the
 same daily review of pi's issues, with p3's sessions, persons, things and views instead of its own. It is also the
 first app that is not coding, written against the base: what it cannot do without a base change is the list in
 "What the base needs".

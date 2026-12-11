@@ -3,8 +3,8 @@
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { createHost } from "@earendil-works/chord";
-import { BACKGROUND_CONTEXT as context } from "@earendil-works/chord/context";
+import { createHost } from "@rezalabs/chord";
+import { BACKGROUND_CONTEXT as context } from "@rezalabs/chord/context";
 import {
 	constant,
 	defineFacet,

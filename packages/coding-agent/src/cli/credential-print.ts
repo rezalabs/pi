@@ -1,4 +1,4 @@
-import type { Api, CredentialInfo, Model } from "@earendil-works/pi-ai";
+import type { Api, CredentialInfo, Model } from "@rezalabs/pi-ai";
 import { resolveCliModel, resolveModelReference } from "../core/model-resolver.ts";
 import type { ModelRuntime } from "../core/model-runtime.ts";
 import type { Args } from "./args.ts";
@@ -43,7 +43,7 @@ export async function resolveCredentialForPrint(
 	} else {
 		const models = modelRuntime.getModels();
 		for (const provider of modelRuntime.getProviders()) {
-			if (!credentialTypes.has(provider.id)) continue;
+			if (!credentialTypes.has(provider.id) && !modelRuntime.hasConfiguredAuth(provider.id)) continue;
 			const resolved = resolveModelReference(
 				{ text: cliModel!, provider: provider.id, thinkingSuffix: "strict", fuzzy: true },
 				models,

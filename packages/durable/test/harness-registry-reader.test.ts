@@ -9,9 +9,9 @@ import {
 	type Native,
 	type RegistryTable,
 	str,
-} from "@earendil-works/chord";
-import { BACKGROUND_CONTEXT as context } from "@earendil-works/chord/context";
-import { createModels } from "@earendil-works/pi-ai/models";
+} from "@rezalabs/chord";
+import { BACKGROUND_CONTEXT as context } from "@rezalabs/chord/context";
+import { createModels } from "@rezalabs/pi-ai/models";
 import { describe, expect, it } from "vitest";
 import {
 	createRegistry,

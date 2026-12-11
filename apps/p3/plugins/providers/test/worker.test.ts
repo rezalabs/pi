@@ -11,7 +11,7 @@ import { registerHooks } from "node:module";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { NodeSqliteDatabase } from "@earendil-works/chord/sqlite/node";
+import { NodeSqliteDatabase } from "@rezalabs/chord/sqlite/node";
 import {
 	allow,
 	constant,
@@ -279,7 +279,7 @@ describe("the providers of the logins the agent holds", () => {
 		].join("\n");
 		const hooks = registerHooks({
 			resolve: (specifier, hookContext, next) =>
-				specifier === "@earendil-works/pi-ai/providers/openai"
+				specifier === "@rezalabs/pi-ai/providers/openai"
 					? { url: `data:text/javascript,${encodeURIComponent(module)}`, shortCircuit: true }
 					: next(specifier, hookContext),
 		});

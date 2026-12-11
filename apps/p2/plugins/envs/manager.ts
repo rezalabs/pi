@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { chmod, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import type { FileInfo } from "@earendil-works/pi-durable/env";
+import type { FileInfo } from "@rezalabs/pi-durable/env";
 import {
 	acceptHostKey,
 	type Connection,
@@ -16,8 +16,8 @@ import {
 	type RemotePlatform,
 	type SshTarget,
 	scanHostKey,
-} from "@earendil-works/pi-env";
-import { compile } from "@earendil-works/pi-schema";
+} from "@rezalabs/pi-env";
+import { compile } from "@rezalabs/pi-schema";
 import { BACKGROUND_CONTEXT } from "@p2/app/v1";
 import { remotePaths, value } from "@p2/app/v1/node";
 import {

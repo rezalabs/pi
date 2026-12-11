@@ -1,9 +1,9 @@
-import type { Context } from "@earendil-works/chord/context";
-import type { Draft } from "@earendil-works/chord/delta";
-import type { AssistantMessage, Message, ModelThinkingLevel, SimpleStreamOptions } from "@earendil-works/pi-ai";
-import { calculateContextTokens, estimateMessageTokens } from "@earendil-works/pi-ai/utils/estimate";
-import { isRetryableAssistantError, retryDelayMs } from "@earendil-works/pi-ai/utils/retry";
-import { CompactionEntry } from "../entries.ts";
+import type { Context } from "@rezalabs/chord/context";
+import type { Draft } from "@rezalabs/chord/delta";
+import type { AssistantMessage, Message, ModelThinkingLevel, SimpleStreamOptions } from "@rezalabs/pi-ai";
+import { calculateContextTokens, estimateMessageTokens } from "@rezalabs/pi-ai/utils/estimate";
+import { isRetryableAssistantError, retryDelayMs } from "@rezalabs/pi-ai/utils/retry";
+import { CompactionEntry, SystemEntry } from "../entries.ts";
 import { defineTask } from "../tasks.ts";
 import type {
 	ConversationId,
@@ -367,7 +367,23 @@ export function estimateContext(view: ContextView, extra: readonly Message[]): n
 	}
 	const from = measured === undefined ? 0 : view.messages.lastIndexOf(measured) + 1;
 	let tokens = measured === undefined ? 0 : calculateContextTokens(measured.usage);
-	for (const message of view.messages.slice(from)) tokens += estimateMessageTokens(message);
+	// A planned baseline (extra) after a head marker replaces every retained pi.system entry, and the
+	// next request omits those entries: counting both would estimate roughly two prompts (#12989).
+	const retainedSystemMessages = new Set<Message>();
+	if (
+		measured === undefined &&
+		extra.length > 0 &&
+		view.head !== undefined &&
+		!view.entries.some((entry) => SystemEntry.is(entry) && entry.id > view.head!.id)
+	) {
+		view.entries.forEach((entry, index) => {
+			if (SystemEntry.is(entry))
+				for (const message of view.contributions[index] ?? []) retainedSystemMessages.add(message);
+		});
+	}
+	for (const message of view.messages.slice(from)) {
+		if (!retainedSystemMessages.has(message)) tokens += estimateMessageTokens(message);
+	}
 	for (const message of extra) tokens += estimateMessageTokens(message);
 	return tokens;
 }

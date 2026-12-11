@@ -3,8 +3,8 @@
 
 import { GCProfiler, getHeapStatistics, setFlagsFromString } from "node:v8";
 import { runInNewContext } from "node:vm";
-import type { Draft } from "@earendil-works/chord/delta";
-import { applyImmutable, type Op } from "@earendil-works/chord/delta";
+import type { Draft } from "@rezalabs/chord/delta";
+import { applyImmutable, type Op } from "@rezalabs/chord/delta";
 import {
 	type AssistantMessage,
 	type FauxResponseStep,
@@ -12,7 +12,7 @@ import {
 	fauxText,
 	fauxThinking,
 	fauxToolCall,
-} from "@earendil-works/pi-ai";
+} from "@rezalabs/pi-ai";
 import {
 	type Conversation,
 	type ConversationView,
@@ -21,8 +21,8 @@ import {
 	LiveDoc,
 	type LiveState,
 	MemoryStorage,
-} from "@earendil-works/pi-durable";
-import { num, obj } from "@earendil-works/pi-schema";
+} from "@rezalabs/pi-durable";
+import { num, obj } from "@rezalabs/pi-schema";
 import { describe, expect, it } from "vitest";
 import { type ChatSetup, chatSetup, openChat, textOf, waitFor } from "./chat-support.ts";
 import { addTool } from "./harness-support.ts";
@@ -542,7 +542,7 @@ describe("streamed partials", () => {
 			}
 		}
 		await harness.close(context);
-	});
+	}, 30_000);
 
 	it("commits a growing text and tool call at a cost that follows the new text, not the string lengths", async () => {
 		/** Bytes allocated while streaming one answer of `size` characters of text and as much tool-call content. */

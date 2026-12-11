@@ -7,8 +7,8 @@
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import type { SqliteDatabase, SqliteExecutor } from "@earendil-works/chord/sqlite";
-import { NodeSqliteDatabase } from "@earendil-works/chord/sqlite/node";
+import type { SqliteDatabase, SqliteExecutor } from "@rezalabs/chord/sqlite";
+import { NodeSqliteDatabase } from "@rezalabs/chord/sqlite/node";
 import {
 	type Context,
 	constant,

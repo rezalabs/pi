@@ -8,10 +8,10 @@
 
 import { flushCompileCache } from "node:module";
 import { join } from "node:path";
-import { createHost, defineFacet, type Facet, type IpcPort, ipcLink } from "@earendil-works/chord";
-import { BACKGROUND_CONTEXT as context } from "@earendil-works/chord/context";
-import { createPluginRuntime, type PluginScript } from "@earendil-works/chord/plugins/runtime";
-import { processLock } from "@earendil-works/chord/workers/child";
+import { createHost, defineFacet, type Facet, type IpcPort, ipcLink } from "@rezalabs/chord";
+import { BACKGROUND_CONTEXT as context } from "@rezalabs/chord/context";
+import { createPluginRuntime, type PluginScript } from "@rezalabs/chord/plugins/runtime";
+import { processLock } from "@rezalabs/chord/workers/child";
 import * as v1 from "@earendil-works/p3/v1";
 import { reportError, Session } from "@earendil-works/p3/v1";
 import * as v1worker from "@earendil-works/p3/v1/worker";

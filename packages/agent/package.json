@@ -1,6 +1,6 @@
 {
-	"name": "@earendil-works/pi-agent-core",
-	"version": "1.7.0",
+	"name": "@rezalabs/pi-agent-core",
+	"version": "1.7.1",
 	"description": "General-purpose agent with transport abstraction, state management, and attachment support",
 	"type": "module",
 	"main": "./dist/index.js",
@@ -23,8 +23,8 @@
 		"prepublishOnly": "npm run build"
 	},
 	"dependencies": {
-		"@earendil-works/pi-ai": "1.7.0",
-		"@earendil-works/pi-schema": "1.7.0"
+		"@rezalabs/pi-ai": "1.7.1",
+		"@rezalabs/pi-schema": "1.7.1"
 	},
 	"keywords": [
 		"ai",
@@ -37,7 +37,7 @@
 	"license": "MIT",
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/earendil-works/pi.git",
+		"url": "git+https://github.com/rezalabs/pi.git",
 		"directory": "packages/agent"
 	},
 	"engines": {

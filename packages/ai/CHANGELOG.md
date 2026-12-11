@@ -1,5 +1,31 @@
 # Changelog
 
+## [Unreleased]
+
+## [1.7.1] - 2026-12-11
+
+### Changed
+
+- Package renamed from `@earendil-works/pi-ai` to `@rezalabs/pi-ai`; update dependencies and imports. No API changes
+
+### Fixed
+
+- Fixed Codex WebSocket continuation being dropped when only the max output tokens value changed, which forced a full history resend every turn
+- Fixed `reasoning_details` signatures being lost on replay in the OpenAI completions API
+- Fixed transient provider failures not being retried: `upstream SSE stream failed` gateway errors, native Google `MALFORMED_RESPONSE` stops, and Bedrock `Too many tokens` throttling
+- Fixed Google thought signatures containing URL-safe base64 characters (`-` and `_`) being dropped on replay
+- Fixed OpenRouter empty-stop retries burning the retry budget on non-malformed native stop reasons
+- Fixed OpenCode Go's request body size limit being retried as a transient error instead of detected as context overflow
+- Fixed the Bedrock adapter silently ignoring a custom `fetch` option; it now rejects it
+- Fixed a repeated browser sign-in in the same process failing with `State mismatch.`; closing the OAuth callback server now also closes browser keep-alive connections
+- Fixed Groq tool calls failing with 400 errors when optional arguments were omitted; Groq models now send non-strict tools
+- Fixed DeepSeek mid-conversation system messages: `deepseek-flash` now receives them in place, `deepseek-v4-pro` as one merged leading prompt
+- Fixed gateway-relayed HTTP 499 errors and bare `stream_read_error` failures not being retried; both are transient, and user aborts still end the turn without retrying ([#12956](https://github.com/earendil-works/pi/issues/12956), [#12679](https://github.com/earendil-works/pi/issues/12679))
+- Fixed the OpenAI completions adapter dropping length-truncated assistant messages that carry only reasoning; they now replay with empty content when the provider replays reasoning ([#12880](https://github.com/earendil-works/pi/issues/12880))
+- Fixed the missing-credentials error reading "Provider is not configured"; it now names the missing credentials ([#12779](https://github.com/earendil-works/pi/issues/12779))
+- Changed `NestedToolCallRecord.status` to include `"cancelled"` for calls cut off when their calling tool finished
+- Changed the build to use the committed provider data files instead of regenerating them from live catalogs; run `npm run generate-models` to refresh them
+
 ## [1.7.0] - 2026-11-27
 
 ### Added

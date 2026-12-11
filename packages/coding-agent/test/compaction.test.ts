@@ -1,6 +1,6 @@
-import type { AgentMessage } from "@earendil-works/pi-agent-core";
-import type { AssistantMessage, Usage } from "@earendil-works/pi-ai/compat";
-import { getModel } from "@earendil-works/pi-ai/compat";
+import type { AgentMessage } from "@rezalabs/pi-agent-core";
+import type { AssistantMessage, Usage } from "@rezalabs/pi-ai/compat";
+import { getModel } from "@rezalabs/pi-ai/compat";
 import { readFileSync } from "fs";
 import { join } from "path";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -10,6 +10,7 @@ import {
 	compact,
 	DEFAULT_COMPACTION_SETTINGS,
 	estimateContextTokens,
+	estimateTokens,
 	findCutPoint,
 	getLastAssistantUsage,
 	prepareCompaction,
@@ -191,6 +192,27 @@ function extractText(messages: AgentMessage[]): string {
 // ============================================================================
 
 describe("Token calculation", () => {
+	// Regression for #12803: store:false reasoning replays only as the encrypted signature.
+	it("sizes empty-thinking blocks by their thinkingSignature", () => {
+		const base = createAssistantMessage("x", createMockUsage(1000, 20100));
+		const signature = JSON.stringify({
+			type: "reasoning",
+			id: "rs_1",
+			summary: [],
+			encrypted_content: "g".repeat(80000),
+		});
+		const withSignature: AssistantMessage = {
+			...base,
+			content: [{ type: "thinking", thinking: "", thinkingSignature: signature }],
+		};
+		const withoutSignature: AssistantMessage = {
+			...base,
+			content: [{ type: "thinking", thinking: "" }],
+		};
+		expect(estimateTokens(withSignature)).toBeGreaterThan(estimateTokens(withoutSignature));
+		expect(estimateTokens(withSignature)).toBeGreaterThan(10000);
+	});
+
 	it("should calculate total context tokens from usage", () => {
 		const usage = createMockUsage(1000, 500, 200, 100);
 		expect(calculateContextTokens(usage)).toBe(1800);

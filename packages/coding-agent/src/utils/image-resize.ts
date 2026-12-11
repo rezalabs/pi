@@ -25,6 +25,16 @@ function createResizeWorker(workerSpecifier: string | URL): Worker {
 	return new Worker(workerSpecifier);
 }
 
+/** A worker that neither replies nor exits must not block the turn forever (#12680). */
+const RESIZE_WORKER_TIMEOUT_MS = 30_000;
+const RESIZE_WORKER_TERMINATE_TIMEOUT_MS = 5_000;
+
+class ResizeWorkerTimeoutError extends Error {
+	constructor() {
+		super(`Image resize worker timed out after ${RESIZE_WORKER_TIMEOUT_MS} ms`);
+	}
+}
+
 async function resizeImageInWorker(
 	workerSpecifier: string | URL,
 	inputBytes: Uint8Array,
@@ -36,16 +46,21 @@ async function resizeImageInWorker(
 		const inputBytesForWorker = toTransferableBytes(inputBytes);
 		return await new Promise<ResizedImage | null>((resolve, reject) => {
 			let settled = false;
+			let timer: NodeJS.Timeout | undefined;
 			const settle = (result: ResizedImage | null): void => {
 				if (settled) return;
 				settled = true;
+				if (timer) clearTimeout(timer);
 				resolve(result);
 			};
 			const fail = (error: Error): void => {
 				if (settled) return;
 				settled = true;
+				if (timer) clearTimeout(timer);
 				reject(error);
 			};
+			timer = setTimeout(() => fail(new ResizeWorkerTimeoutError()), RESIZE_WORKER_TIMEOUT_MS);
+			timer.unref?.();
 
 			worker.on("message", (message: unknown) => {
 				// Ignore messages Node posts on the worker channel itself, such as
@@ -72,7 +87,14 @@ async function resizeImageInWorker(
 	} finally {
 		// Await termination so a serial resize never starts a worker while this one is
 		// still shutting down; that overlap aborted the process on macOS with Node 24 (#10695).
-		await worker.terminate().catch(() => undefined);
+		// Bound the wait too: a worker stuck in native code must not hold the turn hostage (#12680).
+		await Promise.race([
+			worker.terminate().catch(() => undefined),
+			new Promise((resolve) => {
+				const timer = setTimeout(resolve, RESIZE_WORKER_TERMINATE_TIMEOUT_MS);
+				timer.unref?.();
+			}),
+		]);
 	}
 }
 
@@ -100,12 +122,18 @@ export async function resizeImage(
 	if (typeof process.versions.bun === "string") {
 		try {
 			return await resizeImageInWorker("./src/utils/image-resize-worker.ts", inputBytes, mimeType, options);
-		} catch {}
+		} catch (error) {
+			// Probe only: fall through to the URL-based worker, then the in-process resize below.
+			// A timeout means the worker is stuck, not unloadable: report not inlinable instead of
+			// blocking the event loop with an in-process Photon call (#12680).
+			if (error instanceof ResizeWorkerTimeoutError) return null;
+		}
 	}
 
 	try {
 		return await resizeImageInWorker(workerUrl, inputBytes, mimeType, options);
-	} catch {
+	} catch (error) {
+		if (error instanceof ResizeWorkerTimeoutError) return null;
 		return resizeImageInProcess(inputBytes, mimeType, options);
 	}
 }

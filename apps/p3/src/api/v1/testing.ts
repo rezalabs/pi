@@ -15,14 +15,14 @@ import {
 	type PluginFacet,
 	type Watchable,
 	webSocketLink,
-} from "@earendil-works/chord";
-import type { Context } from "@earendil-works/chord/context";
+} from "@rezalabs/chord";
+import type { Context } from "@rezalabs/chord/context";
 import {
 	testPlugin as chordTestPlugin,
 	type PluginsState,
 	type RolloutResult,
 	type TestedPlugin,
-} from "@earendil-works/chord/plugins";
+} from "@rezalabs/chord/plugins";
 import { Server, Session } from "@earendil-works/p3/v1";
 import type { ServerRuntime, WorkerState } from "@earendil-works/p3/v1/server";
 import { SignIns } from "../../../plugins/sign-in/contract.ts";
@@ -33,7 +33,7 @@ import { ASK_MS, askServer } from "../../local-socket.ts";
 import { admitRoute, IDLE_MS, SERVER_MODULES, type ServerError, serverCoreFacet, startServer } from "../../server.ts";
 import { WORKER_MODULES, workerCoreFacet } from "../../worker.ts";
 
-export type { TestedPlugin } from "@earendil-works/chord/plugins";
+export type { TestedPlugin } from "@rezalabs/chord/plugins";
 export type { ServerError } from "../../server.ts";
 
 /**

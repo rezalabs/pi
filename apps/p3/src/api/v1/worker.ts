@@ -4,8 +4,8 @@
 // inlines neither). `Harness`, `StoreStorage`, `createRegistry` and `createModels` are for p3's own harness plugin and
 // outside v1's promise: a plugin gives the agent tools only through a thing (the things plugin's `ThingHarnessParts`).
 
-import { type ChordStore, defineRegistry, type Host } from "@earendil-works/chord";
-import { registerLazyBedrockProvider } from "@earendil-works/pi-ai/lazy-bedrock-provider";
+import { type ChordStore, defineRegistry, type Host } from "@rezalabs/chord";
+import { registerLazyBedrockProvider } from "@rezalabs/pi-ai/lazy-bedrock-provider";
 import type { P3Principal } from "../../app.ts";
 
 // Chord's sync layer, for the backup plugin's worker facet: uploads from a store's outbox.
@@ -18,7 +18,7 @@ export {
 	type SyncFileSystem,
 	type UploadResult,
 	uploadSession,
-} from "@earendil-works/chord/sync";
+} from "@rezalabs/chord/sync";
 export {
 	// For the subagents' part: a subagent's thinking level, clamped to its model.
 	clampThinkingLevel,
@@ -36,7 +36,7 @@ export {
 	type ModelThinkingLevel,
 	type MutableModels,
 	type Provider,
-} from "@earendil-works/pi-ai";
+} from "@rezalabs/pi-ai";
 export {
 	type Agent,
 	type AgentChange,
@@ -69,11 +69,11 @@ export {
 	type TaskRuntime,
 	type ToolExecutionApi,
 	type Tx,
-} from "@earendil-works/pi-durable";
-export type { ExecutionEnv } from "@earendil-works/pi-durable/env";
-export { NodeExecutionEnv } from "@earendil-works/pi-durable/env/node";
-export { StoreStorage } from "@earendil-works/pi-durable/storage/store";
-export { createCodingTools } from "@earendil-works/pi-durable/tools";
+} from "@rezalabs/pi-durable";
+export type { ExecutionEnv } from "@rezalabs/pi-durable/env";
+export { NodeExecutionEnv } from "@rezalabs/pi-durable/env/node";
+export { StoreStorage } from "@rezalabs/pi-durable/storage/store";
+export { createCodingTools } from "@rezalabs/pi-durable/tools";
 export * from "../../../plugins/harness/contract.worker.ts";
 export { loadProvider } from "./providers.ts";
 

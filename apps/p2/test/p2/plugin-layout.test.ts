@@ -1,4 +1,4 @@
-// p2's plugins are laid out for Chord's plugin builder (`@earendil-works/chord/plugins`): every plugin directory is a
+// p2's plugins are laid out for Chord's plugin builder (`@rezalabs/chord/plugins`): every plugin directory is a
 // package, and every facet builds on its own against p2's plugin API (`@p2/app/v1`), with no import of base code by
 // path, of Chord directly, of another plugin's non-contract files or of another kind's files.
 
@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { test } from "node:test";
-import { buildFacet, discoverPlugins } from "@earendil-works/chord/plugins";
+import { buildFacet, discoverPlugins } from "@rezalabs/chord/plugins";
 import { BACKGROUND_CONTEXT } from "@p2/app/v1";
 import { WORKER_PACKAGES } from "../../src/hosts/host-packages.ts";
 import { SERVER_PACKAGES } from "../../src/hosts/plugins.ts";
@@ -20,29 +20,29 @@ const KINDS = ["server", "worker", "tui", "web"] as const;
  * them.
  */
 const SHARED = [
-	"@earendil-works/pi-ai",
-	"@earendil-works/pi-ai/api/anthropic-messages.lazy",
-	"@earendil-works/pi-ai/api/google-generative-ai.lazy",
-	"@earendil-works/pi-ai/api/openai-completions.lazy",
-	"@earendil-works/pi-ai/api/openai-responses.lazy",
-	"@earendil-works/pi-ai/models",
-	"@earendil-works/pi-ai/providers/all",
-	"@earendil-works/pi-ai/providers/faux",
-	"@earendil-works/pi-ai/providers/radius",
-	"@earendil-works/pi-ai/providers/radius-config",
-	"@earendil-works/pi-codemode",
-	"@earendil-works/pi-durable",
-	"@earendil-works/pi-durable/codemode",
-	"@earendil-works/pi-durable/env",
-	"@earendil-works/pi-durable/env/node",
-	"@earendil-works/pi-durable/tool-search",
-	"@earendil-works/pi-durable/tools",
-	"@earendil-works/pi-env",
-	"@earendil-works/pi-mcp",
-	"@earendil-works/pi-mcp/oauth",
-	"@earendil-works/pi-schema",
-	"@earendil-works/pi-schema/formats",
-	"@earendil-works/pi-tui",
+	"@rezalabs/pi-ai",
+	"@rezalabs/pi-ai/api/anthropic-messages.lazy",
+	"@rezalabs/pi-ai/api/google-generative-ai.lazy",
+	"@rezalabs/pi-ai/api/openai-completions.lazy",
+	"@rezalabs/pi-ai/api/openai-responses.lazy",
+	"@rezalabs/pi-ai/models",
+	"@rezalabs/pi-ai/providers/all",
+	"@rezalabs/pi-ai/providers/faux",
+	"@rezalabs/pi-ai/providers/radius",
+	"@rezalabs/pi-ai/providers/radius-config",
+	"@rezalabs/pi-codemode",
+	"@rezalabs/pi-durable",
+	"@rezalabs/pi-durable/codemode",
+	"@rezalabs/pi-durable/env",
+	"@rezalabs/pi-durable/env/node",
+	"@rezalabs/pi-durable/tool-search",
+	"@rezalabs/pi-durable/tools",
+	"@rezalabs/pi-env",
+	"@rezalabs/pi-mcp",
+	"@rezalabs/pi-mcp/oauth",
+	"@rezalabs/pi-schema",
+	"@rezalabs/pi-schema/formats",
+	"@rezalabs/pi-tui",
 	"ws",
 	"yaml",
 ];

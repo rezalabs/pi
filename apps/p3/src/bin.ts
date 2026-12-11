@@ -8,7 +8,7 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
-import { BACKGROUND_CONTEXT as context } from "@earendil-works/chord/context";
+import { BACKGROUND_CONTEXT as context } from "@rezalabs/chord/context";
 import { reportError } from "@earendil-works/p3/v1";
 import {
 	DEFAULT_PI,
@@ -68,10 +68,10 @@ const STOP_MS = 10_000;
 const APPLY_MS = 5 * 60_000;
 
 /**
- * Where the providers' types request their model catalogs: pi.dev, unless `P3_CATALOG_URL` names another place, or
- * is empty or `off` (no catalog request leaves the server: the shipped models only).
+ * Where the providers' types request their model catalogs: `P3_CATALOG_URL` names the place, or
+ * is empty or `off` (no catalog request leaves the server: the shipped models only). Unset also
+ * requests nothing.
  */
-const CATALOG_URL = "https://pi.dev";
 
 /** No holder of a socket (also for a data directory that does not exist). */
 const NONE = { kind: "none" } as const;
@@ -185,9 +185,9 @@ async function serve(path: string, port: number | undefined): Promise<void> {
 	process.send?.("listening");
 }
 
-/** The catalog address `P3_CATALOG_URL` names (`value`): pi.dev when unset, none when empty or `off`. */
+/** The catalog address `P3_CATALOG_URL` names (`value`): none when unset, empty or `off`. */
 function catalogUrlOf(value: string | undefined): string | undefined {
-	if (value === undefined) return CATALOG_URL;
+	if (value === undefined) return undefined;
 	return value === "" || value === "off" ? undefined : value;
 }
 

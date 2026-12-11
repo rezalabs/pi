@@ -5,13 +5,13 @@
 // Run from packages/durable:
 //   node --conditions=source --experimental-strip-types test/examples/21-subagent-foreground.ts
 
-import type { Context } from "@earendil-works/chord/context";
-import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
-import type { AssistantMessage, FauxResponseStep } from "@earendil-works/pi-ai";
-import { createModels } from "@earendil-works/pi-ai/models";
-import { fauxAssistantMessage, fauxProvider, fauxText, fauxToolCall } from "@earendil-works/pi-ai/providers/faux";
-import { openaiProvider } from "@earendil-works/pi-ai/providers/openai";
-import { obj, str } from "@earendil-works/pi-schema";
+import type { Context } from "@rezalabs/chord/context";
+import { BACKGROUND_CONTEXT } from "@rezalabs/chord/context";
+import type { AssistantMessage, FauxResponseStep } from "@rezalabs/pi-ai";
+import { createModels } from "@rezalabs/pi-ai/models";
+import { fauxAssistantMessage, fauxProvider, fauxText, fauxToolCall } from "@rezalabs/pi-ai/providers/faux";
+import { openaiProvider } from "@rezalabs/pi-ai/providers/openai";
+import { obj, str } from "@rezalabs/pi-schema";
 import {
 	AssistantEntry,
 	type ConversationId,

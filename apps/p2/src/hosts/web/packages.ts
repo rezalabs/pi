@@ -8,5 +8,5 @@ export const WEB_PACKAGES = [
 	"react",
 	"react/jsx-runtime",
 	"react-dom",
-	"@earendil-works/pi-schema",
+	"@rezalabs/pi-schema",
 ] as const;

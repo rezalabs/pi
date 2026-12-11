@@ -1,7 +1,7 @@
-// The catalogs of pi-ai's built-in provider types (`LoginCatalogs`): each keeps its provider's pi.dev catalog current
-// on its own, requesting it whenever its stored timing says (`catalogWait`: four hours after pi.dev last answered, a
+// The catalogs of pi-ai's built-in provider types (`LoginCatalogs`): each keeps its provider's the catalog service catalog current
+// on its own, requesting it whenever its stored timing says (`catalogWait`: four hours after the catalog service last answered, a
 // quarter of an hour after a failure, kept across a reload and a restart) and storing what the answer means
-// (`catalogAnswer`). pi.dev's address is the server's (`ServerRuntime.catalogBaseUrl`); without one the types request
+// (`catalogAnswer`). the catalog service's address is the server's (`ServerRuntime.catalogBaseUrl`); without one the types request
 // nothing and their logins keep the shipped models. A failure of any kind (the network, the answer, the store) is a
 // failed request, retried later; an outage is reported once, at its first failure.
 
@@ -28,21 +28,21 @@ import {
 } from "./catalog.ts";
 import { type CatalogContext, type LoginCatalog, LoginCatalogs } from "./login-catalogs.ts";
 
-/** Contributes the catalogs of `providers` (pi-ai's built-in ones) to `LoginCatalogs`, at the server's pi.dev. */
+/** Contributes the catalogs of `providers` (pi-ai's built-in ones) to `LoginCatalogs`, at the server's the catalog service. */
 export function serveBuiltinCatalogs(host: FacetHost<P3Principal>, providers: readonly Provider[]): void {
 	contribute(host, "providers.builtin-catalogs", (self) => {
 		const { catalogBaseUrl } = self.registry(ServerRuntime).value;
-		// The bundled pi-ai's version: pi.dev serves the newest catalog published for it.
+		// The bundled pi-ai's version: the catalog service serves the newest catalog published for it.
 		const network =
 			catalogBaseUrl === undefined ? undefined : { baseUrl: catalogBaseUrl, userAgent: formatUserAgent() };
 		self.contribute(LoginCatalogs, builtinCatalogs(providers, network));
 	});
 }
 
-/** Providers pi.dev keeps no catalog of (Radius serves its own). */
+/** Providers the catalog service keeps no catalog of (Radius serves its own). */
 const UNLISTED: ReadonlySet<string> = new Set(["radius"]);
 
-/** The catalogs of `providers` that pi.dev keeps, requested at `network` (none: they request nothing). */
+/** The catalogs of `providers` that the catalog service keeps, requested at `network` (none: they request nothing). */
 export function builtinCatalogs(providers: readonly Provider[], network: CatalogNetwork | undefined): LoginCatalog[] {
 	return providers
 		.filter(({ id }) => !UNLISTED.has(id))
@@ -76,7 +76,7 @@ async function keepCurrent(
 		if (signal.aborted) return;
 		if (!answered) {
 			await store.failed(Date.now()).catch(() => undefined);
-			// Nothing of the failure: a response's text is pi.dev's, or anything a network says.
+			// Nothing of the failure: a response's text is the catalog service's, or anything a network says.
 			if (!outage) reportError(`providers: ${provider}: its catalog request failed`, "a failure", context);
 		}
 		outage = !answered;
@@ -110,7 +110,7 @@ async function requested(
 	}
 }
 
-/** pi.dev's answer to `request`, a 200's body read, at most `MAX_BODY_BYTES` of it, all within `REQUEST_MS`. */
+/** the catalog service's answer to `request`, a 200's body read, at most `MAX_BODY_BYTES` of it, all within `REQUEST_MS`. */
 async function fetched(request: CatalogRequest, signal: AbortSignal): Promise<CatalogResponse> {
 	const timeout = new AbortController();
 	// A timer of its own (not `AbortSignal.timeout`): the request and its body share one bound.

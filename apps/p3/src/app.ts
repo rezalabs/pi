@@ -3,7 +3,7 @@
 // someone is, never what they may do. What a person may do, being the owner among it, is data of apps and plugins,
 // read live by admissions. The API's modules ship this file.
 
-import { lit, obj, type Static, str, union } from "@earendil-works/chord";
+import { lit, obj, type Static, str, union } from "@rezalabs/chord";
 
 /**
  * Who someone is in p3: a person (an owner is one: their row in the things store has the owner flag), a session's worker, or

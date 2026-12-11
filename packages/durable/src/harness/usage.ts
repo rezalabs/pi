@@ -1,6 +1,6 @@
-import type { Draft } from "@earendil-works/chord/delta";
-import { copyJson, type JsonRepresentation } from "@earendil-works/chord/json";
-import type { Usage } from "@earendil-works/pi-ai";
+import type { Draft } from "@rezalabs/chord/delta";
+import { copyJson, type JsonRepresentation } from "@rezalabs/chord/json";
+import type { Usage } from "@rezalabs/pi-ai";
 import { defineDoc } from "../documents.ts";
 import type { ConversationId, Tx } from "../types.ts";
 

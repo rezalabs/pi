@@ -1,5 +1,27 @@
 # Changelog
 
+## [Unreleased]
+
+## [1.7.1] - 2026-12-11
+
+### Changed
+
+- Package renamed from `@earendil-works/pi-tui` to `@rezalabs/pi-tui`; update dependencies and imports. No API changes
+
+### Fixed
+
+- Fixed 256-color output under GNU screen when `COLORTERM` is inherited from outside; direct-color screen variants still get true color
+- Fixed the quote color being lost after list bullets inside blockquotes
+- Fixed prefilled input fields placing the cursor before the text; `Input.setValue()` also is now an undo step that ends the current edit
+- Fixed shifted and CSI-u printable keys not being decoded in `Input` and `/tree` search, and exported `decodePrintableKey()`
+- Added `shift+backspace` and `shift+delete` to the default editor keybindings
+- Fixed `@` file autocomplete queries starting with a hyphen being read as `fd` options
+- Fixed box drawing characters being measured too narrow by the simple width fast path
+- Fixed image fallback paths on Windows keeping backslashes after `~` shortening; display paths now use forward slashes
+- Fixed text after CSI sequences not ending in `m`/`G`/`K`/`H`/`J` (such as cursor hide/show) being swallowed by width measurement, stripping, truncation, and wrapping; CSI parsing now follows ECMA-48 ([#12872](https://github.com/earendil-works/pi/issues/12872))
+- Fixed fullscreen mode consuming terminal focus events before extensions could observe them; `onTerminalInput` listeners now receive focus in/out again ([#12938](https://github.com/earendil-works/pi/issues/12938))
+- Fixed drag-select stopping after one character in WindTerm, which sends mouse motion events with a lowercase `m` terminator; motion-bit events are no longer classified as releases ([#12840](https://github.com/earendil-works/pi/issues/12840))
+
 ## [1.7.0] - 2026-11-27
 
 ### Added

@@ -171,7 +171,7 @@ workerMain(
 		return { busy: (await worker.get(Busy, {}, ctx)).counts };
 	},
 	{
-		hostPackages: { "@earendil-works/chord": chord },
+		hostPackages: { "@rezalabs/chord": chord },
 		redact: (error) => ({
 			message: String(error instanceof Error ? error.message : error).replace(/secret\S*/g, "[redacted]"),
 		}),

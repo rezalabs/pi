@@ -7,11 +7,11 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { BACKGROUND_CONTEXT, type Context } from "@earendil-works/chord/context";
-import type { ToolResultMessage } from "@earendil-works/pi-ai";
-import { createModels } from "@earendil-works/pi-ai/models";
-import { fauxAssistantMessage, fauxProvider, fauxToolCall } from "@earendil-works/pi-ai/providers/faux";
-import { obj, oneOf, str } from "@earendil-works/pi-schema";
+import { BACKGROUND_CONTEXT, type Context } from "@rezalabs/chord/context";
+import type { ToolResultMessage } from "@rezalabs/pi-ai";
+import { createModels } from "@rezalabs/pi-ai/models";
+import { fauxAssistantMessage, fauxProvider, fauxToolCall } from "@rezalabs/pi-ai/providers/faux";
+import { obj, oneOf, str } from "@rezalabs/pi-schema";
 import {
 	type Conversation,
 	createRegistry,

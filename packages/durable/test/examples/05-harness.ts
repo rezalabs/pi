@@ -2,9 +2,9 @@
 // Run from packages/durable:
 //   node --conditions=source --experimental-strip-types test/examples/05-harness.ts
 
-import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
-import { createModels } from "@earendil-works/pi-ai/models";
-import { obj, str } from "@earendil-works/pi-schema";
+import { BACKGROUND_CONTEXT } from "@rezalabs/chord/context";
+import { createModels } from "@rezalabs/pi-ai/models";
+import { obj, str } from "@rezalabs/pi-schema";
 import {
 	AgentDoc,
 	createRegistry,

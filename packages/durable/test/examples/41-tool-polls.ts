@@ -2,11 +2,11 @@
 // poll count in the park's checkpoint. A host that wakes the process itself sees only the next deadline.
 // Run from packages/durable:
 //   node --conditions=source --experimental-strip-types test/examples/41-tool-polls.ts
-import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
-import type { ToolResultMessage } from "@earendil-works/pi-ai";
-import { createModels } from "@earendil-works/pi-ai/models";
-import { fauxAssistantMessage, fauxProvider, fauxToolCall } from "@earendil-works/pi-ai/providers/faux";
-import { obj, str } from "@earendil-works/pi-schema";
+import { BACKGROUND_CONTEXT } from "@rezalabs/chord/context";
+import type { ToolResultMessage } from "@rezalabs/pi-ai";
+import { createModels } from "@rezalabs/pi-ai/models";
+import { fauxAssistantMessage, fauxProvider, fauxToolCall } from "@rezalabs/pi-ai/providers/faux";
+import { obj, str } from "@rezalabs/pi-schema";
 import {
 	createRegistry,
 	defineExtension,

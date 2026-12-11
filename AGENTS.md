@@ -31,6 +31,27 @@
 - Never hardcode key checks (e.g. `matchesKey(keyData, "ctrl+x")`). Add defaults to `TUI_KEYBINDINGS` (`packages/tui`) or `APP_KEYBINDINGS` (`packages/coding-agent`) so they stay configurable.
 - Never modify `packages/ai/src/models.generated.ts` directly; update the catalog definitions in `packages/ai/catalog/` instead (see its README), then regenerate. Including the resulting `models.generated.ts` diff is always OK, even if regeneration includes unrelated upstream model metadata changes. The generated model data in `packages/ai/src/providers/data/` is gitignored: never stage it, and don't look for it in git history.
 
+## This Fork
+
+This repository is `@rezalabs/pi`, a maintained fork of [earendil-works/pi](https://github.com/earendil-works/pi) based on upstream `v1.7.0`. The `pi` command and the shared `~/.pi/agent` profile are unchanged, so it is a drop-in replacement for upstream 1.7.x workflows. Published packages are the scoped workspaces under `packages/` (`@rezalabs/pi`, `@rezalabs/pi-ai`, `@rezalabs/pi-agent-core`, `@rezalabs/pi-tui`, `@rezalabs/pi-mcp`, `@rezalabs/pi-codemode`, `@rezalabs/pi-schema`, `@rezalabs/pi-telemetry`, `@rezalabs/pi-durable`, `@rezalabs/pi-env`, `@rezalabs/chord`); `@rezalabs/pi-evals` is private. The `apps/` trees (p2, p3, p4, p2-mac, p4-mac, p4-windows) are upstream application code carried in the checkout; they are outside this fork's published scope unless a task names them.
+
+Priorities, in order: correctness and stability, then simplicity, compatibility with the upstream 1.7.x experience, and maintainability. New features are accepted only when the fork demonstrably needs them; upstream novelty is not a reason. Prefer deleting code and surgical fixes over new mechanisms, options, dependencies, or layers. Any behavior change needs a confirmed defect (reproduction or code-level proof), a regression test, and a changelog entry. Dependency additions follow [Dependency and Install Security](#dependency-and-install-security) and must justify why existing code cannot do the job.
+
+Internal dependency direction (no cycles): leaf packages `pi-schema`, `pi-telemetry`, `pi-tui`, `pi-mcp`, and `pi-codemode` depend on no workspace package. `pi-ai` and `chord` build on schema/telemetry. `pi-agent-core` builds on pi-ai and schema. `pi-durable` builds on chord, pi-ai, codemode, schema, and telemetry. `pi-env` builds on chord and durable. `@rezalabs/pi` (coding-agent) composes agent-core, pi-ai, codemode, pi-mcp, and pi-tui. New dependencies must respect this direction; a leaf package gaining a workspace dependency is an architectural change that needs explicit justification.
+
+Removals register (intentionally absent; do not reintroduce without an explicit decision):
+
+- pi.dev latest-version check, startup update banner, and self-update (`PI_SELF_UPDATE_COMMAND` and the `selfUpdateCommand` setting are gone). `pi update` for the `self` target prints `npm install -g @rezalabs/pi@latest`; extension/package updates are unchanged.
+- `/share` (Radius artifact and gist upload), `sessionShareDestination`, and `PI_SHARE_VIEWER_URL`. Local `/export` remains.
+- `/bug` command, bug-report upload, and `PI_RADIUS_GATEWAY` in the coding agent. Crash and lost-terminal records are still kept locally and shown at the next start.
+- Easter eggs: `/arminsayshi`, `/dementedelves`, and the header logo-click effect.
+- Radius integrations beyond its model-provider role: no MCP server auto-configuration on sign-in, no `/login` promotion or intro copy, no brand shimmer, and no preferred-provider priority. Radius sign-in, its gateway catalog, and its models remain.
+- pi.dev as a runtime dependency: no default remote model-catalog overlay (SDK callers may configure `catalogBaseUrl`), no hosted MCP Client ID Metadata Documents (dynamic registration only), and no pi.dev branding, installers, or schema suggestions in shipped docs.
+- Upstream CI automation that served the upstream project only: contributor gates, AI issue analysis, preview-package publishing to `pkg.earendil.com`, and binary/R2 release publishing. This fork publishes npm packages from the `publish.yml` workflow on tags.
+- The pi.dev catalog pinning machinery (pinned-revision hydration, pin updates, catalog publishing). Model data is committed in this repository instead (see [Model Catalog](#model-catalog)).
+
+Exceptions that remain by necessity: the Radius gateway endpoint (`radius.pi.dev`) because the kept Radius provider talks to it; schema `$id`s under `pi.dev/schemas` because editors resolve hosted schemas there; and the README credit acknowledging the donated pi.dev domain.
+
 ## Chord v2 Code Style
 
 Binding for Chord v2 (`packages/chord/src/`) and its tests, when writing and when reviewing. The model is pi-durable's source.
@@ -54,6 +75,7 @@ Binding for Chord v2 (`packages/chord/src/`) and its tests, when writing and whe
 - After code changes (not docs): `npm run check` (full output, no tail). Fix all errors, warnings, and infos before committing. Does not run tests.
 - `apps/p2` is outside the root check and the root tests. After p2 changes also run `cd apps/p2 && npm run check`; p2's suite is `cd apps/p2 && npm test` (TUI tests need Node 26, browser tests need `CHROMIUM_BIN`).
 - Run `npm run build` whenever something needs built output (`dist/`): tests or benchmarks that import built packages, Durable's workerd suite. The full suites of Chord and Durable need it: Chord's tests that start Node processes or bundle with esbuild load workspace packages from `dist/` (the rest run from source by its vitest config), and Durable imports pi-ai's `utils/*`, which have no source export. Never use it to type check or lint: that is `npm run check`, the preferred check.
+- Model data is committed in `packages/ai/src/providers/data/`; regenerate it with `npm run hydrate:model-data` (live sources) and commit the result. Builds and checks never fetch a catalog at build time.
 - Never run `npm test` unless requested by the user.
 - Never run the full vitest suite directly: it includes e2e tests that activate when endpoint/auth env vars are present. For all non-e2e tests, run `./test.sh` from the repo root. It runs `packages/*` only. Otherwise run specific tests from the package root:
   - Vitest: `node "$(git rev-parse --show-toplevel)/node_modules/vitest/dist/cli.js" --run test/specific.test.ts`
@@ -135,6 +157,33 @@ For building or changing p2's web UI (`apps/p2`), load and follow [.pi/skills/p2
 
 For testing pi's interactive mode, load and follow [.pi/skills/interactive-testing.md](.pi/skills/interactive-testing.md).
 
+## Model Catalog
+
+Provider model data is committed in `packages/ai/src/providers/data/<provider>.json` (grouped by API, keyed by `type:id`) with `.manifest.json` hashes, plus the generated typed wrappers `packages/ai/src/providers/<provider>.models.ts` and `src/models.generated.ts`. Never edit generated files by hand.
+
+- Regenerate with `npm run generate:models` from the repository root (full) or `npm run hydrate:model-data` (data only). Both fetch the catalog definition sources in `packages/ai/catalog/` (models.dev, OpenRouter, Vercel AI Gateway, NVIDIA, Radius) and apply provider definitions, compat defaults, and corrections from `packages/ai/catalog/providers/` and `families/`. Definition changes belong there, never as post-hoc patches to generated data.
+- Review the generated diff before committing it together with the definition change. Regeneration can rename or remove model IDs that tests reference; update those tests in the same change and verify with `npm run check` and `npm run check:model-data`.
+- Builds and checks are offline: `packages/ai` `build` runs `build:offline` against the committed data. Nothing may fetch a catalog at build, test, or runtime by default. The runtime catalog overlay exists only when an SDK caller configures `catalogBaseUrl` on `ModelRuntime`.
+- Catalog definition changes must work with this fork's current code only; there is no published-catalog compatibility window to preserve.
+
+## Upstream Tracking and Backports
+
+Remotes: `origin` is `rezalabs/pi` (this fork), `upstream` is `earendil-works/pi`. The baseline is the `v1.7.0` tag. Never merge an upstream branch wholesale, and never push to upstream.
+
+To find candidate fixes after the baseline:
+
+- Release tags: `git fetch upstream --tags` (ask first; fetch needs confirmation), then `git log v1.7.0..vX.Y.Z --oneline --grep=fix -- packages/ai packages/agent packages/coding-agent packages/tui packages/mcp packages/codemode packages/schema packages/telemetry packages/durable`.
+- Issues: `gh issue view <n> --repo earendil-works/pi` and issue search with `label:bug created:>=<baseline date>`. Most "closed" upstream issues were auto-closed by the contributor gate, not fixed; closed state proves nothing. Verify every candidate against this fork's current code.
+
+A candidate is in scope only when all of the following hold: it fixes a genuine defect, the affected code exists in this fork (not a removed feature or a post-1.7.0 upstream addition), the fix is surgical, and it brings no new feature, prompt change, promotion, or unrelated behavior change. Exclude `apps/` changes, test-only catalog churn, and fixes whose value depends on code this fork deliberately does not have.
+
+Backport procedure:
+
+1. Reproduce or prove the defect in this fork first (test, script, or traced code path). If it does not affect the fork, stop and record why.
+2. `git cherry-pick -n <upstream-fix-commit>` so nothing is committed yet. Drop CHANGELOG hunks and any parts outside the fork's published packages; resolve conflicts minimally and prefer the fork's current code where behavior intentionally differs.
+3. Add or adapt a regression test referencing the upstream issue, and write consolidated changelog entries in the affected packages instead of the upstream ones.
+4. Run the targeted tests for the touched packages, then `npm run check`. Stage only the files you touched; leave the cherry-pick uncommitted for review unless the user asks to commit.
+
 ## Changelog
 
 Location: `packages/*/CHANGELOG.md` (one per package).
@@ -149,12 +198,17 @@ Rules:
 
 Attribution:
 
-- Internal (from issues): `Fixed foo bar ([#123](https://github.com/earendil-works/pi/issues/123))`
-- External contributions: `Added feature X ([#456](https://github.com/earendil-works/pi/pull/456) by [@username](https://github.com/username))`
+- This fork's issues: `Fixed foo bar ([#123](https://github.com/rezalabs/pi/issues/123))`
+- Upstream issues/PRs a change corresponds to keep their upstream URLs (the numbers exist only there): `Fixed foo bar ([#123](https://github.com/earendil-works/pi/issues/123))`
+- External contributions: `Added feature X ([#456](https://github.com/rezalabs/pi/pull/456) by [@username](https://github.com/username))`
 
 ## Releasing
 
-For release preparation, publishing, verification, or recovery, load and follow [.pi/skills/release.md](.pi/skills/release.md).
+All published packages share one lockstep version (currently synced by `scripts/sync-versions.js`; bump with the root `version:patch`/`version:minor` scripts). The version communicates compatibility with upstream's 1.7.x line, not upstream's version: patch releases carry fixes only.
+
+`scripts/release.mjs <patch|minor|x.y.z>` drives a release: it verifies npm registration for every public package, builds offline from the committed model data, bumps versions, stamps the `[Unreleased]` changelog sections into the release version, regenerates release artifacts, runs checks and tests, commits and tags, then starts the next `[Unreleased]` cycle. Pushing `main` and the `v*` tag triggers `.github/workflows/publish.yml`, which rebuilds the pi-env daemons, re-runs checks/tests and a packed-consumer smoke test, and publishes with `scripts/publish.mjs` under npm trusted publishing. Never publish by hand outside this flow, and never force-push or rewrite a published tag.
+
+For release preparation, publishing, verification, or recovery, load and follow [.pi/skills/release.md](.pi/skills/release.md). Local unverified builds use `npm run release:local` (see that skill); they are for smoke tests only and are never uploaded.
 
 ## User Override
 

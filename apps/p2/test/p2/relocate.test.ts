@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
-import type { ToolResultMessage } from "@earendil-works/pi-ai";
-import type { ConversationView } from "@earendil-works/pi-durable";
+import type { ToolResultMessage } from "@rezalabs/pi-ai";
+import type { ConversationView } from "@rezalabs/pi-durable";
 import {
 	BACKGROUND_CONTEXT,
 	expectGranted,

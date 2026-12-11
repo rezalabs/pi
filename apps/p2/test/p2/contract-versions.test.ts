@@ -7,7 +7,7 @@
 
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
-import { arr, bool, int, nul, num, obj, opt, str, union } from "@earendil-works/pi-schema";
+import { arr, bool, int, nul, num, obj, opt, str, union } from "@rezalabs/pi-schema";
 import {
 	BACKGROUND_CONTEXT,
 	evolve,

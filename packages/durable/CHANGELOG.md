@@ -1,5 +1,18 @@
 # Changelog
 
+## [Unreleased]
+
+## [1.7.1] - 2026-12-11
+
+### Changed
+
+- Package renamed from `@earendil-works/pi-durable` to `@rezalabs/pi-durable`; update dependencies and imports. No API changes
+
+### Fixed
+
+- Fixed `NodeExecutionEnv` shell commands on Windows running only partly under Git Bash for commands longer than about 8 KB or made of newline-separated words without spaces; the command now travels in an environment variable, in sync with the coding agent shell transport
+- Fixed `estimateContext` counting retained `pi.system` entries both in the transcript and in the planned baseline after a compaction, roughly doubling the following request's estimate ([#12989](https://github.com/earendil-works/pi/issues/12989))
+
 ## [1.7.0] - 2026-11-27
 
 ## [1.6.1] - 2026-11-25

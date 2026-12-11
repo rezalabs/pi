@@ -1,4 +1,4 @@
-import { arr, num, obj, type Static, str, union } from "@earendil-works/pi-schema";
+import { arr, num, obj, type Static, str, union } from "@rezalabs/pi-schema";
 import { literal, param, remote, serverHost } from "@p2/app/v1";
 
 export const LogLineSchema = obj({

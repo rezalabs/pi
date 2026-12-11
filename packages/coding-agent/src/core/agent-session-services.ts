@@ -1,6 +1,6 @@
 import { join } from "node:path";
-import type { ThinkingLevel } from "@earendil-works/pi-agent-core";
-import type { Model } from "@earendil-works/pi-ai";
+import type { ThinkingLevel } from "@rezalabs/pi-agent-core";
+import type { Model } from "@rezalabs/pi-ai";
 import { getAgentDir } from "../config.ts";
 import { resolvePath } from "../utils/paths.ts";
 import type { SessionStartEvent, ToolDefinition } from "./extensions/index.ts";
@@ -14,6 +14,7 @@ import {
 import { type CreateAgentSessionOptions, type CreateAgentSessionResult, createAgentSession } from "./sdk.ts";
 import type { SessionManager } from "./session-manager.ts";
 import { SettingsManager } from "./settings-manager.ts";
+import type { VirtualModelDefinition } from "./virtual-models.ts";
 
 /**
  * Non-fatal issues collected while creating services or sessions.
@@ -77,6 +78,8 @@ export interface AgentSessionServices {
 	settingsManager: SettingsManager;
 	resourceLoader: ResourceLoader;
 	diagnostics: AgentSessionRuntimeDiagnostic[];
+	/** Virtual model registrations applied during extension load, owned by the session built from these services (#12770). */
+	registeredVirtualModels: VirtualModelDefinition[];
 }
 
 function applyExtensionFlagValues(
@@ -179,9 +182,11 @@ export async function createAgentSessionServices(
 		}
 	}
 	extensionsResult.runtime.pendingNativeProviderRegistrations = [];
+	const registeredVirtualModels: VirtualModelDefinition[] = [];
 	for (const { definition, extensionPath } of extensionsResult.runtime.pendingVirtualModelRegistrations) {
 		try {
 			modelRuntime.registerVirtualModel(definition);
+			registeredVirtualModels.push(definition);
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error);
 			diagnostics.push({
@@ -207,6 +212,7 @@ export async function createAgentSessionServices(
 		settingsManager,
 		resourceLoader,
 		diagnostics,
+		registeredVirtualModels,
 	};
 }
 
@@ -224,6 +230,7 @@ export async function createAgentSessionFromServices(
 		cwd: options.services.cwd,
 		agentDir: options.services.agentDir,
 		modelRuntime: options.services.modelRuntime,
+		registeredVirtualModels: options.services.registeredVirtualModels,
 		settingsManager: options.services.settingsManager,
 		resourceLoader: options.services.resourceLoader,
 		sessionManager: options.sessionManager,

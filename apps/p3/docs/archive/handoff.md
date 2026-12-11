@@ -7,7 +7,7 @@ request before a context handoff. Read this file first, in full, then the readin
 
 - p3 is the successor of p2 (Pi Mobile), built **tabula rasa on the Chord v2 app kit**, next to p2. The owner:
   "leave p2 to the kids". p2 stays his daily driver on the phone until p3 replaces it.
-- **p3 lives on `main`** of github.com/earendil-works/pi, in `/home/badlogic/pi`, in `apps/p3/` (owner, 2026-11-07:
+- **p3 lives on `main`** of github.com/rezalabs/pi, in `/home/badlogic/pi`, in `apps/p3/` (owner, 2026-11-07:
   "switch to main, p3 can live there too, branch sucks"; the `p3` branch was rebased onto main and merged, b89b2232c).
   No branches, no worktrees: work in `/home/badlogic/pi` on main; other sessions share the checkout (commit only your
   own files).

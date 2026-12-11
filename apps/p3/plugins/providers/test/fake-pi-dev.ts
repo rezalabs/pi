@@ -1,5 +1,5 @@
-// A fake pi.dev for the catalog tests: an HTTP server on 127.0.0.1 answering `/api/models/providers/<id>` with what
-// the test set for that provider (404 for the rest, as pi.dev for a provider it keeps no catalog of), recording every
+// A fake the catalog service for the catalog tests: an HTTP server on 127.0.0.1 answering `/api/models/providers/<id>` with what
+// the test set for that provider (404 for the rest, as the catalog service for a provider it keeps no catalog of), recording every
 // request (its provider, query, User-Agent and If-None-Match) and how many bytes of its body went out. A body may also
 // be streamed in chunks without a Content-Length until the client stops reading, or left unfinished.
 
@@ -30,7 +30,7 @@ export type FakeAnswer = {
 	readonly open?: boolean;
 };
 
-/** A running fake pi.dev. */
+/** A running fake the catalog service. */
 export type FakePiDev = {
 	readonly baseUrl: string;
 	readonly hits: CatalogHit[];
@@ -52,7 +52,7 @@ async function streamed(
 	if (!response.destroyed) response.end();
 }
 
-/** Starts a fake pi.dev. */
+/** Starts a fake the catalog service. */
 export async function fakePiDev(): Promise<FakePiDev> {
 	const answers = new Map<string, (hit: CatalogHit) => FakeAnswer>();
 	const hits: CatalogHit[] = [];

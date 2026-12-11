@@ -1,4 +1,4 @@
-import type { Model, OAuthCredential, Provider } from "@earendil-works/pi-ai";
+import type { Model, OAuthCredential, Provider } from "@rezalabs/pi-ai";
 import { afterEach, describe, expect, it } from "vitest";
 import {
 	AgentSessionRuntime,
@@ -92,6 +92,7 @@ describe("regression #11692: OAuth refresh in flight at shutdown", () => {
 			settingsManager: harness.settingsManager,
 			resourceLoader: harness.session.resourceLoader,
 			diagnostics: [],
+			registeredVirtualModels: [],
 		};
 		const unusedFactory: CreateAgentSessionRuntimeFactory = async () => {
 			throw new Error("runtime replacement is not used in this test");

@@ -2,8 +2,8 @@
 // resolves to its final answer, parsed as JSON and validated against `schema`. Nothing is reported to the main
 // conversation: only the script's return value reaches it.
 
-import type { AssistantMessage } from "@earendil-works/pi-ai";
-import type { Models } from "@earendil-works/pi-ai/models";
+import type { AssistantMessage } from "@rezalabs/pi-ai";
+import type { Models } from "@rezalabs/pi-ai/models";
 import {
 	AssistantEntry,
 	type ConversationId,
@@ -12,9 +12,9 @@ import {
 	defineExtension,
 	type Extension,
 	ROOT_CONVERSATION_ID,
-} from "@earendil-works/pi-durable";
-import { arr, compile, obj, opt, str, unknown, type Validator } from "@earendil-works/pi-schema";
-import { formats } from "@earendil-works/pi-schema/formats";
+} from "@rezalabs/pi-durable";
+import { arr, compile, obj, opt, str, unknown, type Validator } from "@rezalabs/pi-schema";
+import { formats } from "@rezalabs/pi-schema/formats";
 import type { JsonValue } from "@p2/app/v1";
 import { record, SUBAGENT_TASK_ENTRY } from "@p2/app/v1";
 import { defineP2Tool, isTopLevel, type P2Tool } from "@p2/app/v1/worker";

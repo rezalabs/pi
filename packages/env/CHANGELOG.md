@@ -1,5 +1,17 @@
 # Changelog
 
+## [Unreleased]
+
+## [1.7.1] - 2026-12-11
+
+### Changed
+
+- Package renamed from `@earendil-works/pi-env` to `@rezalabs/pi-env`; update dependencies and imports. No API changes
+
+### Fixed
+
+- Fixed shell commands on Windows remotes running only partly, with exit code 0, under Git Bash when longer than about 8 KB or made of newline-separated words without spaces; the daemon now passes them in the `PI_BASH_COMMAND` environment variable, as `NodeExecutionEnv` does ([#12704](https://github.com/earendil-works/pi/issues/12704))
+
 ## [1.7.0] - 2026-11-27
 
 ### Fixed

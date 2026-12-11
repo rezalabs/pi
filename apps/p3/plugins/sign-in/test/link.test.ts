@@ -8,8 +8,8 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { createHttp } from "@earendil-works/chord/http";
-import { openNodeSqliteDatabase } from "@earendil-works/chord/sqlite/node";
+import { createHttp } from "@rezalabs/chord/http";
+import { openNodeSqliteDatabase } from "@rezalabs/chord/sqlite/node";
 import {
 	BACKGROUND_CONTEXT as context,
 	createHost,
