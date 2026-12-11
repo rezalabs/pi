@@ -14,7 +14,12 @@ const RELEASED = "## [1.0.0] - 2026-01-01\n\n### Fixed\n\n- Fixed the first bug\
 function releasedRepository(t) {
 	const root = mkdtempSync(join(tmpdir(), "pi-released-changelogs-"));
 	t.after(() => rmSync(root, { recursive: true, force: true }));
-	const git = (...args) => execFileSync("git", args, { cwd: root, stdio: "ignore" });
+	// Signing settings in the developer's global git config would make the commit and the plain tag fail or prompt.
+	const git = (...args) =>
+		execFileSync("git", ["-c", "commit.gpgSign=false", "-c", "tag.gpgSign=false", ...args], {
+			cwd: root,
+			stdio: "ignore",
+		});
 	mkdirSync(join(root, "packages", "ai"), { recursive: true });
 	writeFileSync(join(root, "packages", "ai", "package.json"), '{"name":"@test/ai","version":"1.0.0"}\n');
 	writeFileSync(join(root, "packages", "ai", "CHANGELOG.md"), `# Changelog\n\n${RELEASED}`);
