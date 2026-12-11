@@ -35,12 +35,18 @@ jobs:
         run: npm run check
 
       # The checkout has no tags; the released changelog sections are compared with the newest release tag.
+      # Before this repository's first release there is no tag and nothing released to compare, so both steps skip.
       - name: Fetch the newest release tag
+        id: newest-tag
         run: |
           tag=$(git ls-remote --tags --sort=-v:refname origin 'v*.*.*' | grep -v '\^{}' | head -1 | sed 's#.*refs/tags/##')
-          git fetch --depth=1 origin "refs/tags/$tag:refs/tags/$tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if [ -n "$tag" ]; then
+            git fetch --depth=1 origin "refs/tags/$tag:refs/tags/$tag"
+          fi
 
       - name: Check released changelog sections
+        if: steps.newest-tag.outputs.tag != ''
         run: npm run check:released-changelogs
 
   # Tests are split across parallel jobs so the slowest suites do not run back to back.

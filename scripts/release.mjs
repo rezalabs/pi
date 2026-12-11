@@ -258,9 +258,9 @@ console.log("  Working directory clean\n");
 // 2. Verify npm package registration before modifying the worktree.
 assertPackagesAreRegisteredWithNpm();
 
-// Pin and verify the Nix model catalog before modifying versions, so the pin
-// lands in the release commit and a failure leaves the worktree clean.
-console.log("Pinning and building with the newest model catalog for Nix...");
+// Verify the committed model catalog builds offline before modifying versions,
+// so a failure leaves the worktree clean.
+console.log("Building offline with the committed model catalog...");
 buildOfflineWithCommittedModelCatalog();
 console.log();
 
