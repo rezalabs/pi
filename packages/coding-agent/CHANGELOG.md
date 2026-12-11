@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Removed upstream promotional material from the READMEs and issue template: the Discord community invite, the exe.dev/Exy footer and mascot image, the OpenClaw cross-link, and the session-sharing promotion (including X and Hugging Face links)
+
 ## [1.7.1] - 2026-12-11
 
 ### Breaking Changes

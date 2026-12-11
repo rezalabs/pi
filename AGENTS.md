@@ -50,7 +50,7 @@ Removals register (intentionally absent; do not reintroduce without an explicit 
 - Upstream CI automation that served the upstream project only: contributor gates, AI issue analysis, preview-package publishing to `pkg.earendil.com`, and binary/R2 release publishing. This fork publishes npm packages from the `publish.yml` workflow on tags.
 - The pi.dev catalog pinning machinery (pinned-revision hydration, pin updates, catalog publishing). Model data is committed in this repository instead (see [Model Catalog](#model-catalog)).
 
-Exceptions that remain by necessity: the Radius gateway endpoint (`radius.pi.dev`) because the kept Radius provider talks to it; schema `$id`s under `pi.dev/schemas` because editors resolve hosted schemas there; and the README credit acknowledging the donated pi.dev domain.
+Exceptions that remain by necessity: the Radius gateway endpoint (`radius.pi.dev`) because the kept Radius provider talks to it; and schema `$id`s under `pi.dev/schemas` because editors resolve hosted schemas there.
 
 ## Chord v2 Code Style
 
