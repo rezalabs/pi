@@ -22,8 +22,10 @@ Guiding principles, in priority order:
 
 - Stability and reliability first: a change must make the existing system more correct or more robust, never merely newer.
 - Simplicity: prefer deleting code and small direct fixes over new mechanisms, options, or dependencies.
-- Compatibility: stay a drop-in replacement for the upstream 1.7.x experience unless a fix requires otherwise.
+- Compatibility: stay a drop-in replacement for the upstream 1.7.x experience, including extensions built for it, unless a fix requires otherwise.
 - Maintainability: every change must be understandable, tested, and documented well enough for the next maintainer to verify it.
+
+Extensions built for upstream 1.7.x load unchanged: the loader maps the `@earendil-works/*` and `@mariozechner/*` imports to the running `@rezalabs/*` packages. Extensions built for newer upstream releases may use APIs this fork does not have, so they can fail even though they load. Use the `@rezalabs/*` import names in new extensions (`@rezalabs/pi` replaces `@earendil-works/pi-coding-agent`).
 
 Intentionally absent (see the removals register in [AGENTS.md](AGENTS.md#this-fork)): upstream update checks and self-update, session sharing to Radius/gists, the `/bug` reporting flow, pi.dev catalog fetching and branding, and the upstream contributor-gate automation. Radius remains available as an ordinary model provider.
 

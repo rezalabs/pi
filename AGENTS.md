@@ -52,6 +52,8 @@ Removals register (intentionally absent; do not reintroduce without an explicit 
 
 Exceptions that remain by necessity: the Radius gateway endpoint (`radius.pi.dev`) because the kept Radius provider talks to it; and schema `$id`s under `pi.dev/schemas` because editors resolve hosted schemas there.
 
+Extension import names: extensions, including project `.pi/extensions`, import `@rezalabs/pi`, `@rezalabs/pi-ai`, `@rezalabs/pi-tui`, and `@rezalabs/pi-agent-core`. The loader aliases (`loader.ts`), the virtual modules (`virtual-modules.ts`), and the host-provided package list (`resource-loader.ts`) also map the upstream `@earendil-works/*` and legacy `@mariozechner/*` names to the same modules, so extensions built for upstream 1.7.x load unchanged. Keep all three scopes in sync in those three places.
+
 ## Chord v2 Code Style
 
 Binding for Chord v2 (`packages/chord/src/`) and its tests, when writing and when reviewing. The model is pi-durable's source.

@@ -81,6 +81,34 @@ describe("DefaultResourceLoader", () => {
 			]);
 		});
 
+		it.each(["@earendil-works/pi-coding-agent", "@mariozechner/pi-coding-agent"])(
+			"should warn about the upstream and legacy host dependency %s",
+			async (hostPackage) => {
+				const packageRoot = join(tempDir, "extension-package");
+				const extensionsDir = join(packageRoot, "extensions");
+				mkdirSync(extensionsDir, { recursive: true });
+				writeFileSync(
+					join(packageRoot, "package.json"),
+					JSON.stringify({ dependencies: { [hostPackage]: "1.0.0" } }),
+				);
+				writeFileSync(join(extensionsDir, "package-extension.ts"), "export default function() {}");
+
+				const loader = new DefaultResourceLoader({
+					cwd,
+					agentDir,
+					settingsManager: SettingsManager.inMemory({ packages: [packageRoot] }),
+				});
+				await loader.reload();
+
+				expect(loader.getExtensions().warnings).toEqual([
+					{
+						path: join(packageRoot, "package.json"),
+						warning: `Host-provided extension packages must be declared in peerDependencies with a "*" range, not dependencies: ${hostPackage}. Installed copies can bypass the extension loader and create duplicate runtime modules.`,
+					},
+				]);
+			},
+		);
+
 		// #11088
 		it("should warn and keep loading when a configured package cannot be installed", async () => {
 			vi.stubEnv("PI_OFFLINE", "");

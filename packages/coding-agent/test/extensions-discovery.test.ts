@@ -122,6 +122,36 @@ describe("extensions discovery", () => {
 		expect(result.extensions).toHaveLength(1);
 	});
 
+	// Extensions built for upstream pi import the upstream and legacy scope names; the loader maps them to the running pi.
+	it.each([
+		["@rezalabs", "@rezalabs/pi"],
+		["@earendil-works", "@earendil-works/pi-coding-agent"],
+		["@mariozechner", "@mariozechner/pi-coding-agent"],
+	])("resolves the %s import names to the running pi", async (scope, codingAgentSpecifier) => {
+		fs.writeFileSync(
+			path.join(extensionsDir, "scoped-imports.ts"),
+			`
+				import { getAgentDir } from "${codingAgentSpecifier}";
+				import * as agentCore from "${scope}/pi-agent-core";
+				import * as ai from "${scope}/pi-ai";
+				import * as aiCompat from "${scope}/pi-ai/compat";
+				import * as aiModels from "${scope}/pi-ai/models";
+				import * as aiOauth from "${scope}/pi-ai/oauth";
+				import * as aiProviders from "${scope}/pi-ai/providers/all";
+				import * as tui from "${scope}/pi-tui";
+				void [getAgentDir, agentCore, ai, aiCompat, aiModels, aiOauth, aiProviders, tui];
+				export default function(pi) {
+					pi.registerCommand("test", { handler: async () => {} });
+				}
+			`,
+		);
+
+		const result = await discoverAndLoadExtensions([], tempDir, tempDir);
+
+		expect(result.errors).toEqual([]);
+		expect(result.extensions).toHaveLength(1);
+	});
+
 	it("discovers direct .js files in extensions/", async () => {
 		fs.writeFileSync(path.join(extensionsDir, "foo.js"), extensionCode);
 

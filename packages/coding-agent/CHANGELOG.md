@@ -5,6 +5,8 @@
 ### Fixed
 
 - Fixed llama.cpp thinking levels: models whose chat template reports reasoning effort levels (llama.cpp's `chat_template_caps.reasoning_effort_levels`, such as Qwen3.8 with `low`, `medium`, `xhigh`) now offer exactly those levels and send them as `reasoning_effort`, instead of only off and medium with the template's default effort; sleeping models keep their thinking levels, and unloaded models keep the levels a refresh found while they ran ([#10702](https://github.com/earendil-works/pi/issues/10702))
+- Fixed extensions built for upstream 1.7.x failing with `Cannot find module '@earendil-works/pi-coding-agent'`: the extension loader, the compiled-binary virtual modules, and the host-provided package check now map the upstream `@earendil-works/*` import names to the running pi, like the legacy `@mariozechner/*` names
+
 ### Changed
 
 - Removed upstream promotional material from the READMEs and issue template: the Discord community invite, the exe.dev/Exy footer and mascot image, the OpenClaw cross-link, and the session-sharing promotion (including X and Hugging Face links)

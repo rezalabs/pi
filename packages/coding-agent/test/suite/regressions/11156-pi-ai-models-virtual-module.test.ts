@@ -11,7 +11,7 @@ describe("pi-ai/models virtual module", () => {
 		expect(typeof models?.clampThinkingLevel).toBe("function");
 	});
 
-	it("exposes the same module under the legacy @mariozechner scope", () => {
-		expect(VIRTUAL_MODULES["@mariozechner/pi-ai/models"]).toBe(VIRTUAL_MODULES["@rezalabs/pi-ai/models"]);
+	it.each(["@earendil-works", "@mariozechner"])("exposes the same module under the %s scope", (scope) => {
+		expect(VIRTUAL_MODULES[`${scope}/pi-ai/models`]).toBe(VIRTUAL_MODULES["@rezalabs/pi-ai/models"]);
 	});
 });

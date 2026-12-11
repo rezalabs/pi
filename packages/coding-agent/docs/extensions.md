@@ -163,7 +163,7 @@ Settings also accept built-in extensions as `builtin:<name>` entries; see [Setti
 | `@rezalabs/pi-ai/compat`, `/models`, `/oauth`, `/providers/all` | Provider construction, built-in APIs, and OAuth helpers |
 | `@rezalabs/pi-tui` | TUI components for custom rendering |
 
-Pi maps these imports to its own copies, so extensions share Pi's classes and registries. The legacy `@mariozechner/*` and `@sinclair/typebox` names map to the same modules.
+Pi maps these imports to its own copies, so extensions share Pi's classes and registries. The upstream `@earendil-works/*` names (`@earendil-works/pi-coding-agent` maps to `@rezalabs/pi`; `pi-ai`, `pi-agent-core`, and `pi-tui` keep their names), the legacy `@mariozechner/*` names, and `@sinclair/typebox` map to the same modules, so extensions built for upstream 1.7.x load unchanged. Extensions built for newer upstream releases can use APIs this fork does not have, and may fail when they call them.
 
 npm dependencies work too. Add a `package.json` next to your extension (or in a parent directory), run `npm install`, and imports from `node_modules/` are resolved automatically.
 
