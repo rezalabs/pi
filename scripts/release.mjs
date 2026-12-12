@@ -121,10 +121,6 @@ function compareVersions(a, b) {
 	return 0;
 }
 
-function shellQuote(value) {
-	return `'${value.replace(/'/g, `'\\''`)}'`;
-}
-
 function removeStaleWorkspaceLockEntries() {
 	const workspaceVersions = new Map(
 		getPublicWorkspacePackages().map((pkg) => [pkg.name, pkg.version]),
@@ -159,7 +155,13 @@ function stageChangedFiles() {
 		return;
 	}
 
-	run(`git add -- ${paths.map(shellQuote).join(" ")}`);
+	// Passed as arguments, not through a shell: on Windows, execSync runs cmd.exe, which keeps quotes in paths.
+	console.log(`$ git add -- ${paths.join(" ")}`);
+	const result = spawnSync("git", ["add", "--", ...paths], { stdio: "inherit" });
+	if (result.status !== 0) {
+		console.error("Command failed: git add");
+		process.exit(1);
+	}
 }
 
 function bumpOrSetVersion(target) {
@@ -295,7 +297,8 @@ if (process.env.PI_RELEASE_SKIP_TESTS === "1") {
 	console.log("Skipping tests (PI_RELEASE_SKIP_TESTS=1)\n");
 } else {
 	console.log("Running tests...");
-	run("./test.sh");
+	// Through bash: on Windows, execSync runs cmd.exe, which cannot run ./test.sh.
+	run("bash test.sh");
 	console.log();
 }
 
