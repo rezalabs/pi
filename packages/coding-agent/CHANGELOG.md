@@ -11,6 +11,7 @@
 ### Changed
 
 - Removed upstream promotional material from the READMEs and issue template: the Discord community invite, the exe.dev/Exy footer and mascot image, the OpenClaw cross-link, and the session-sharing promotion (including X and Hugging Face links)
+- Changed the default models of two providers, because the refreshed model catalog no longer lists the old ones (see the `@rezalabs/pi-ai` changelog for the catalog refresh): OpenCode from `kimi-k2.7-code` to `kimi-k3.1-pro`, and Radius from `balanced` to `claude-sonnet-5-5`. A Radius gateway that still offers `balanced` keeps it available after a catalog refresh; select it with `/model`
 
 ### Removed
 
