@@ -29,7 +29,7 @@
 - Always ask before removing functionality or code that appears intentional.
 - Do not preserve backward compatibility unless the user asks for it.
 - Never hardcode key checks (e.g. `matchesKey(keyData, "ctrl+x")`). Add defaults to `TUI_KEYBINDINGS` (`packages/tui`) or `APP_KEYBINDINGS` (`packages/coding-agent`) so they stay configurable.
-- Never modify `packages/ai/src/models.generated.ts` directly; update the catalog definitions in `packages/ai/catalog/` instead (see its README), then regenerate. Including the resulting `models.generated.ts` diff is always OK, even if regeneration includes unrelated upstream model metadata changes. The generated model data in `packages/ai/src/providers/data/` is gitignored: never stage it, and don't look for it in git history.
+- Never modify `packages/ai/src/models.generated.ts` directly; update the catalog definitions in `packages/ai/catalog/` instead (see its README), then regenerate. Including the resulting `models.generated.ts` diff is always OK, even if regeneration includes unrelated upstream model metadata changes. The generated model data in `packages/ai/src/providers/data/` is committed: stage it together with the definition change that produced it (see [Model Catalog](#model-catalog)).
 
 ## This Fork
 
@@ -138,7 +138,8 @@ For testing pi's interactive mode, load and follow [.pi/skills/interactive-testi
 Provider model data is committed in `packages/ai/src/providers/data/<provider>.json` (grouped by API, keyed by `type:id`) with `.manifest.json` hashes, plus the generated typed wrappers `packages/ai/src/providers/<provider>.models.ts` and `src/models.generated.ts`. Never edit generated files by hand.
 
 - Regenerate with `npm run generate:models` from the repository root (full) or `npm run hydrate:model-data` (data only). Both fetch the catalog definition sources in `packages/ai/catalog/` (models.dev, OpenRouter, Vercel AI Gateway, NVIDIA, Radius) and apply provider definitions, compat defaults, and corrections from `packages/ai/catalog/providers/` and `families/`. Definition changes belong there, never as post-hoc patches to generated data.
-- Review the generated diff before committing it together with the definition change. Regeneration can rename or remove model IDs that tests reference; update those tests in the same change and verify with `npm run check` and `npm run check:model-data`.
+- Review the generated diff before committing it together with the definition change, and verify with `npm run check` and `npm run check:model-data`.
+- Tests read provider models from a frozen copy of the catalog (`packages/ai/test/model-snapshot.ts`, data in `packages/ai/test/fixtures/catalog/`), so a regeneration cannot break them. A test that needs a model the snapshot lacks gets it by copying that provider's regenerated file over its fixture. Tests that check what the live catalog contains check rules, not model IDs.
 - Builds and checks are offline: `packages/ai` `build` runs `build:offline` against the committed data. Nothing may fetch a catalog at build, test, or runtime by default. The runtime catalog overlay exists only when an SDK caller configures `catalogBaseUrl` on `ModelRuntime`.
 - Catalog definition changes must work with this fork's current code only; there is no published-catalog compatibility window to preserve.
 
