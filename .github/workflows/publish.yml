@@ -46,7 +46,8 @@ jobs:
         with:
           node-version: '22'
           registry-url: 'https://registry.npmjs.org'
-          cache: npm
+          # No dependency cache: a job that publishes must not restore one that another run could have poisoned.
+          package-manager-cache: false
 
       - name: Install system dependencies
         run: |
@@ -69,8 +70,10 @@ jobs:
       - name: Smoke-test packed npm consumer
         run: npm run check:package-install
 
+      # Trusted publishing needs npm 11.5.1 or newer, and Node 22 bundles npm 10. The version is pinned, and no
+      # lifecycle script runs.
       - name: Upgrade npm for trusted publishing
-        run: |
+        run: | # zizmor: ignore[adhoc-packages]
           npm install -g npm@11.16.0 --ignore-scripts
           npm --version
 
