@@ -1,6 +1,6 @@
 {
 	"name": "@rezalabs/pi-agent-core",
-	"version": "1.7.1",
+	"version": "1.7.3",
 	"description": "General-purpose agent with transport abstraction, state management, and attachment support",
 	"type": "module",
 	"main": "./dist/index.js",
@@ -23,8 +23,8 @@
 		"prepublishOnly": "npm run build"
 	},
 	"dependencies": {
-		"@rezalabs/pi-ai": "1.7.1",
-		"@rezalabs/pi-schema": "1.7.1"
+		"@rezalabs/pi-ai": "1.7.3",
+		"@rezalabs/pi-schema": "1.7.3"
 	},
 	"keywords": [
 		"ai",
