@@ -125,6 +125,9 @@ describe("issues #7027 and #7113 credential refresh hang", () => {
 });
 
 describe("post-login model discovery", () => {
+	const radiusDefault = defaultModelPerProvider.radius;
+	if (!radiusDefault) throw new Error("Radius has no default model");
+
 	let harness: Harness | undefined;
 	afterEach(() => {
 		vi.useRealTimers();
@@ -180,10 +183,9 @@ describe("post-login model discovery", () => {
 	}
 
 	it.each([
-		{ models: ["fast", "balanced"], selected: "balanced" },
+		{ models: ["fast", radiusDefault], selected: radiusDefault },
 		{ models: ["fast", "powerful"], selected: "fast" },
 	])("selects $selected from the refreshed catalog $models", async ({ models, selected }) => {
-		expect(defaultModelPerProvider.radius).toBe("balanced");
 		const login = await startLogin();
 		await login.discover(models);
 		expect(login.setModel).toHaveBeenCalledWith(expect.objectContaining({ provider: "radius", id: selected }), {
@@ -202,7 +204,7 @@ describe("post-login model discovery", () => {
 	it("preserves a model selected during refresh", async () => {
 		const login = await startLogin();
 		login.currentModel.mockReturnValue(harness!.getModel());
-		await login.discover(["fast", "balanced"]);
+		await login.discover(["fast", radiusDefault]);
 		expect(login.setModel).not.toHaveBeenCalled();
 		expect(login.showError).not.toHaveBeenCalled();
 	});
