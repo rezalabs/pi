@@ -4,7 +4,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import type { JsonSchema } from "../src/index.ts";
 
-/** One test file: its path below `tests/` and its groups. */
+/** One test file: its path below `tests/`, always written with "/" (conformance.test.ts matches on it), and its groups. */
 export interface SuiteFile {
 	readonly name: string;
 	readonly draft: "2020-12" | "7";
@@ -29,7 +29,9 @@ export function suiteFiles(): SuiteFile[] {
 		["draft7", "7"],
 	] as const) {
 		for (const path of jsonFiles(join(root, "tests", dir))) {
-			const name = relative(join(root, "tests"), path).replace(/\.json$/, "");
+			const name = relative(join(root, "tests"), path)
+				.replaceAll("\\", "/")
+				.replace(/\.json$/, "");
 			files.push({ name, draft, groups: JSON.parse(readFileSync(path, "utf8")) });
 		}
 	}
