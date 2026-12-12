@@ -492,7 +492,8 @@ describe("SessionManager session file creation", () => {
 		expect(reopened.getBranch().map((entry) => entry.id)).toEqual([firstId, secondId]);
 	});
 
-	it("does not keep an entry in memory when creating the file fails", () => {
+	// Windows ignores the read-only mode bits of a directory, so the write cannot be made to fail this way there.
+	it.skipIf(process.platform === "win32")("does not keep an entry in memory when creating the file fails", () => {
 		const sessionDir = join(tempDir, "sessions");
 		mkdirSync(sessionDir);
 		const session = SessionManager.create(tempDir, sessionDir);

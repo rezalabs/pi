@@ -49,9 +49,10 @@ describe("pi mcp", () => {
 		expect(exitCode).toBe(1);
 		expect(output).toContain("fixture: connected, 1 tool (codemode, global)\n");
 		expect(output).toContain("  tools: echo");
-		expect(output).toContain(
-			"broken: failed (codemode, global)\n  pi-test-missing-mcp-server\n  spawn pi-test-missing-mcp-server ENOENT",
-		);
+		// On Windows the command runs through cmd.exe, which closes the connection instead of failing with ENOENT.
+		const spawnError =
+			process.platform === "win32" ? "MCP connection closed" : "spawn pi-test-missing-mcp-server ENOENT";
+		expect(output).toContain(`broken: failed (codemode, global)\n  pi-test-missing-mcp-server\n  ${spawnError}`);
 		expect(output).toContain("parked: disabled (codemode, global)");
 		expect(output).toContain("config error: ");
 		expect(output).toContain('server "bad" needs either "command"');

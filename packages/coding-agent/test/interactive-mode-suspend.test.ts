@@ -23,8 +23,17 @@ function callHandleCtrlZ(context: HandleCtrlZThis): void {
 
 const interactiveModePrototype = InteractiveMode.prototype as unknown;
 
+// Suspending needs SIGTSTP, which Windows lacks: handleCtrlZ returns early there, so tests of the suspend path run as
+// on Linux.
+function setPlatform(platform: NodeJS.Platform): void {
+	Object.defineProperty(process, "platform", { configurable: true, value: platform });
+}
+
 describe("InteractiveMode.handleCtrlZ", () => {
+	const originalPlatform = Object.getOwnPropertyDescriptor(process, "platform");
+
 	afterEach(() => {
+		if (originalPlatform) Object.defineProperty(process, "platform", originalPlatform);
 		vi.restoreAllMocks();
 	});
 
@@ -69,6 +78,7 @@ describe("InteractiveMode.handleCtrlZ", () => {
 			requestRender: vi.fn(),
 		};
 		const context: HandleCtrlZThis = { ui };
+		setPlatform("linux");
 		const keepAliveHandle = setTimeout(() => undefined, 0);
 		clearTimeout(keepAliveHandle);
 
@@ -119,6 +129,7 @@ describe("InteractiveMode.handleCtrlZ", () => {
 			requestRender: vi.fn(),
 		};
 		const context: HandleCtrlZThis = { ui };
+		setPlatform("linux");
 		const keepAliveHandle = setTimeout(() => undefined, 0);
 		clearTimeout(keepAliveHandle);
 		const suspendError = new Error("suspend failed");
