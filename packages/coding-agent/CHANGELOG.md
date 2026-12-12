@@ -12,6 +12,11 @@
 
 - Removed upstream promotional material from the READMEs and issue template: the Discord community invite, the exe.dev/Exy footer and mascot image, the OpenClaw cross-link, and the session-sharing promotion (including X and Hugging Face links)
 
+### Removed
+
+- Removed the Windows startup step that deleted `node_modules/.pi-native-quarantine`, a folder only the removed self-update created
+- Removed the share-viewer and gist branches from the exported HTML's message links; links to a message in an exported file are unchanged
+
 ## [1.7.1] - 2026-12-11
 
 ### Breaking Changes
