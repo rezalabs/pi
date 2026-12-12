@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Added GPT-6.3 Astra (`gpt-6.3-astra`) to the `openai` and `openai-codex` providers. It rejects reasoning effort `none` and `minimal`, so thinking level `off` is unavailable
+
 ### Fixed
 
 - Fixed llama.cpp thinking levels: models whose chat template reports reasoning effort levels (llama.cpp's `chat_template_caps.reasoning_effort_levels`, such as Qwen3.8 with `low`, `medium`, `xhigh`) now offer exactly those levels and send them as `reasoning_effort`, instead of only off and medium with the template's default effort; sleeping models keep their thinking levels, and unloaded models keep the levels a refresh found while they ran ([#10702](https://github.com/earendil-works/pi/issues/10702))
@@ -9,6 +13,7 @@
 - Fixed the published package shipping compiled code for removed features (bug reporting, Radius MCP setup and login selector, session sharing, the version check, the Armin and 3D easter eggs, and the upstream announcement banner with its image): the build now cleans `dist/` first, so a deleted source file can no longer leave a compiled copy in the package. None of this code was reachable at runtime
 - Fixed the cache miss notice blaming a model switch after cache warming on providers whose returned model ID differs from the configured one (e.g. GitHub Copilot `claude-opus-5.5` served as `claude-opus-5-5`) ([#13009](https://github.com/earendil-works/pi/issues/13009))
 - Fixed the same `AGENTS.md` being added to the system prompt twice when the agent dir and an ancestor directory reach it through a symlink or, on Windows, in different casing (`PI_CODING_AGENT_DIR=C:\Temp\demo` for `C:\Temp\Demo`). Extension discovery now also loads a symlinked extension file once, and file edits now share one queue for a new file named in different casing on Windows ([#13004](https://github.com/earendil-works/pi/issues/13004), [#12534](https://github.com/earendil-works/pi/issues/12534), [#8116](https://github.com/earendil-works/pi/issues/8116))
+- Fixed Qwen Token Plan models with a thinking toggle (qwen3.8, DeepSeek V4, Kimi K3.1) turning thinking level `off` into `low`, and capped thinking on toggle-only qwen3.6/qwen3.7 models with `thinking_budget` ([#12996](https://github.com/earendil-works/pi/issues/12996))
 
 ### Changed
 

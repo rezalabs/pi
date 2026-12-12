@@ -1,6 +1,8 @@
 // A frozen copy of the built-in model catalog for tests. Tests that need "a model of this provider" read it here so a
 // catalog refresh (which adds, removes and reprices models) cannot break them. Tests that verify what the live catalog
-// contains read the live catalog instead (`../src/providers/all.ts`) and check rules, not model IDs.
+// contains read the live catalog instead (`../src/providers/all.ts`) and check rules, not model IDs. A test that needs
+// a model the snapshot lacks gets it by copying that provider's file from `../src/providers/data/` over its file in
+// `./fixtures/catalog/`.
 import {
 	type ChatModelCatalog,
 	type ClassifierModelCatalog,

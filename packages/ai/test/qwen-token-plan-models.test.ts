@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { getModels as getLiveModels, streamSimple } from "../src/compat.ts";
+import {
+	clampThinkingLevel,
+	getModels as getLiveModels,
+	getSupportedThinkingLevels,
+	streamSimple,
+} from "../src/compat.ts";
 import { findEnvKeys, getEnvApiKey } from "../src/env-api-keys.ts";
 import { createModels } from "../src/models.ts";
 import { qwenTokenPlanProvider } from "../src/providers/qwen-token-plan.ts";
@@ -130,6 +135,29 @@ const QWEN_REASONING_EFFORT_MODEL_CASES: QwenTokenPlanModelCase[] = [
 const QWEN38_MODEL_CASES: QwenTokenPlanModelCase[] = QWEN_PLANS.flatMap((provider) =>
 	QWEN38_MODELS.map((modelId) => ({ provider, modelId })),
 );
+
+type LiveQwenModel = ReturnType<typeof getLiveModels<QwenTokenPlanProvider>>[number];
+
+async function capturePayload(model: LiveQwenModel, reasoning: "medium" | undefined): Promise<unknown> {
+	let payload: unknown;
+	await streamSimple(
+		model,
+		{ messages: [{ role: "user", content: "Hi", timestamp: Date.now() }] },
+		{
+			apiKey: "test",
+			reasoning,
+			onPayload: (params) => {
+				payload = params;
+			},
+		},
+	).result();
+	return payload;
+}
+
+// qwen3.6 and qwen3.7 reasoning models have only the thinking toggle and a budget range; qwen3.8 has effort levels.
+function getToggleOnlyModels(provider: QwenTokenPlanProvider): LiveQwenModel[] {
+	return getLiveModels(provider).filter((model) => model.reasoning && /^qwen3\.[67]-/.test(model.id));
+}
 
 describe("Qwen Token Plan models", () => {
 	// #9021
@@ -292,6 +320,59 @@ describe("Qwen Token Plan models", () => {
 			expect(payload).toHaveProperty("reasoning_effort", "high");
 		},
 	);
+
+	// #12996: the qwen format turns thinking off with enable_thinking: false, not with a reasoning_effort value.
+	it.each(QWEN_PLANS)("turns qwen3.8 thinking off on %s", async (provider) => {
+		const qwen38Models = getLiveModels(provider).filter((model) => model.id.startsWith("qwen3.8-"));
+
+		expect(qwen38Models.length).toBeGreaterThan(0);
+		for (const model of qwen38Models) {
+			expect(clampThinkingLevel(model, "off"), model.id).toBe("off");
+
+			const payload = await capturePayload(model, undefined);
+			expect(payload, model.id).toHaveProperty("enable_thinking", false);
+			expect(payload, model.id).not.toHaveProperty("reasoning_effort");
+			expect(payload, model.id).not.toHaveProperty("thinking_budget");
+		}
+	});
+
+	// #12996: models.dev lists no thinking toggle for the GLM models, so off stays unavailable. glm-5 and glm-5.1 are
+	// not listed there with effort levels; their level map is a fixed fallback in the catalog definition.
+	it.each(QWEN_PLANS)("keeps thinking on for the GLM models on %s", (provider) => {
+		const glmModels = getLiveModels(provider).filter(
+			(model) => model.id.startsWith("glm-") && !["glm-5", "glm-5.1"].includes(model.id),
+		);
+
+		expect(glmModels.length).toBeGreaterThan(0);
+		for (const model of glmModels) {
+			expect(getSupportedThinkingLevels(model), model.id).not.toContain("off");
+		}
+	});
+
+	// #12996: without effort levels, thinking runs up to the whole response limit unless thinking_budget caps it.
+	it.each(QWEN_PLANS)("caps toggle-only thinking with thinking_budget on %s", async (provider) => {
+		const toggleOnlyModels = getToggleOnlyModels(provider);
+
+		expect(toggleOnlyModels.length).toBeGreaterThan(0);
+		for (const model of toggleOnlyModels) {
+			const payload = await capturePayload(model, "medium");
+			expect(payload, model.id).toHaveProperty("enable_thinking", true);
+			expect(payload, model.id).toHaveProperty("thinking_budget", 8192);
+			expect(payload, model.id).not.toHaveProperty("reasoning_effort");
+		}
+	});
+
+	// #12996: the gateway rejects thinking_budget next to reasoning_effort.
+	it.each(QWEN_PLANS)("sends no thinking_budget with reasoning_effort on %s", async (provider) => {
+		const effortModels = getLiveModels(provider).filter((model) => model.thinkingLevelMap?.medium === "medium");
+
+		expect(effortModels.length).toBeGreaterThan(0);
+		for (const model of effortModels) {
+			const payload = await capturePayload(model, "medium");
+			expect(payload, model.id).toHaveProperty("reasoning_effort", "medium");
+			expect(payload, model.id).not.toHaveProperty("thinking_budget");
+		}
+	});
 
 	it.each(QWEN38_MODEL_CASES)(
 		"sends qwen3.8 xhigh reasoning_effort for $provider/$modelId",
