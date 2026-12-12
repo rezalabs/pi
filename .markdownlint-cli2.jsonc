@@ -1,0 +1,9 @@
+{
+	// Markdown paragraphs are one line each, so the line-length rule does not apply.
+	"config": {
+		"default": true,
+		"MD013": false
+	},
+	"globs": ["**/*.md"],
+	"ignores": ["**/node_modules/**", "**/dist/**", "**/CHANGELOG.md", "packages/*/test/fixtures/**"]
+}
