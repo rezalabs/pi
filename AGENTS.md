@@ -61,7 +61,8 @@ Extension import names: extensions, including project `.pi/extensions`, import `
 
 ## Commands
 
-- After code changes (not docs): `npm run check` (full output, no tail). Fix all errors, warnings, and infos before committing. Does not run tests.
+- After code changes (not docs): `npm run check` (full output, no tail). Fix all errors, warnings, and infos before committing. Does not run tests. It includes the changelog structure check (`check:changelogs`) and the line-ending check (`check:line-endings`).
+- After changing a workflow, a shell script or a git hook: run `npm run check:workflows` (actionlint and zizmor), `npm run check:shell` (shellcheck), and `npm run check:secrets` (gitleaks over the commits since v1.7.0). They need those tools installed; CI runs the same commands with pinned versions in its `lint` job, together with `npm run check:commit-messages`. A missing tool fails the check instead of skipping it.
 - Run `npm run build` whenever something needs built output (`dist/`): tests or benchmarks that import built packages. Never use it to type check or lint: that is `npm run check`, the preferred check.
 - Model data is committed in `packages/ai/src/providers/data/`; regenerate it with `npm run hydrate:model-data` (live sources) and commit the result. Builds and checks never fetch a catalog at build time.
 - Never run `npm test` unless requested by the user.

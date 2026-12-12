@@ -1,0 +1,11 @@
+title = "pi secret scanning"
+
+[extend]
+useDefault = true
+
+# The generated model data is indexed by SHA-256 file hashes, which the generic key rule mistakes for API keys.
+# Only that rule and only that file are exempt.
+[[allowlists]]
+description = "SHA-256 hashes in the model data manifest"
+targetRules = ["generic-api-key"]
+paths = ['''packages/ai/src/providers/data/\.manifest\.json''']
