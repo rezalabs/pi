@@ -11,18 +11,22 @@
  * 2. Verify every public workspace package is registered on npm,
  *    then build offline from the committed model data
  * 3. Bump version via npm run version:xxx or set an explicit version
- * 4. Update CHANGELOG.md files: [Unreleased] -> [version] - date
- * 5. Regenerate release artifacts
+ * 4. Update CHANGELOG.md files: date the [Unreleased] entries as [version] - date and keep an empty
+ *    [Unreleased] heading above them
+ * 5. Regenerate the files derived from the version
  * 6. Run checks and tests
- * 7. Commit and tag the release
- * 8. Add new [Unreleased] section to changelogs
- * 9. Commit next-cycle changelog updates
- * 10. Push main and the tag to trigger CI publication
+ * 7. Commit the release as `chore(release): bump version to X.Y.Z` and tag it without a tag message
+ * 8. Push main and the tag to trigger CI publication
+ *
+ * The release commit holds only what the version changes: manifests, lockfiles, changelogs, and the files
+ * derived from the version. Refresh the model catalog (`npm run generate:models`) and commit it before the
+ * release, so the release commit never carries unrelated data.
  */
 
 import { execSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { stampChangelogForRelease } from "./release-changelog.mjs";
 import { getPublicWorkspacePackages } from "./release-packages.mjs";
 
 const RELEASE_TARGET = process.argv[2];
@@ -204,34 +208,14 @@ function updateChangelogsForRelease(version) {
 	for (const changelog of changelogs) {
 		const content = readFileSync(changelog, "utf-8");
 
-		if (!content.includes("## [Unreleased]")) {
+		const updated = stampChangelogForRelease(content, version, date);
+		if (updated === undefined) {
 			console.log(`  Skipping ${changelog}: no [Unreleased] section`);
 			continue;
 		}
 
-		const updated = content.replace(
-			"## [Unreleased]",
-			`## [${version}] - ${date}`
-		);
 		writeFileSync(changelog, updated);
 		console.log(`  Updated ${changelog}`);
-	}
-}
-
-function addUnreleasedSection() {
-	const changelogs = getChangelogs();
-	const unreleasedSection = "## [Unreleased]\n\n";
-
-	for (const changelog of changelogs) {
-		const content = readFileSync(changelog, "utf-8");
-
-		// Insert after "# Changelog\n\n"
-		const updated = content.replace(
-			/^(# Changelog\n\n)/,
-			`$1${unreleasedSection}`
-		);
-		writeFileSync(changelog, updated);
-		console.log(`  Added [Unreleased] to ${changelog}`);
 	}
 }
 
@@ -277,9 +261,9 @@ console.log("Updating CHANGELOG.md files...");
 updateChangelogsForRelease(version);
 console.log();
 
-// 5. Regenerate release artifacts
+// 5. Regenerate the files derived from the version. The model catalog is not among them: it is committed
+// before the release, and regenerating it here would put unrelated data into the release commit.
 console.log("Regenerating release artifacts...");
-run("npm run generate:models");
 run("npm run check:model-data");
 run("npm run install-lock:coding-agent");
 console.log();
@@ -308,25 +292,15 @@ console.log("Checking the packed coding-agent consumer install...");
 run("npm run check:package-install");
 console.log();
 
-// 7. Commit and tag
+// 7. Commit and tag. The tag is annotated and signed (tag.gpgsign), and its message is empty: the dated
+// changelog section in the release commit is the release notes.
 console.log("Committing and tagging...");
 stageChangedFiles();
-run(`git commit -m "Release v${version}"`);
-run(`git tag -m "Release v${version}" v${version}`);
+run(`git commit -m "chore(release): bump version to ${version}"`);
+run(`git tag -m "" v${version}`);
 console.log();
 
-// 8. Add new [Unreleased] sections
-console.log("Adding [Unreleased] sections for next cycle...");
-addUnreleasedSection();
-console.log();
-
-// 9. Commit
-console.log("Committing changelog updates...");
-stageChangedFiles();
-run(`git commit -m "Add [Unreleased] section for next cycle"`);
-console.log();
-
-// 10. Push
+// 8. Push
 console.log("Pushing to remote...");
 run("git push origin main");
 run(`git push origin v${version}`);
