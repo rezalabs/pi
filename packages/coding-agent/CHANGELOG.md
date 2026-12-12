@@ -7,6 +7,7 @@
 - Fixed llama.cpp thinking levels: models whose chat template reports reasoning effort levels (llama.cpp's `chat_template_caps.reasoning_effort_levels`, such as Qwen3.8 with `low`, `medium`, `xhigh`) now offer exactly those levels and send them as `reasoning_effort`, instead of only off and medium with the template's default effort; sleeping models keep their thinking levels, and unloaded models keep the levels a refresh found while they ran ([#10702](https://github.com/earendil-works/pi/issues/10702))
 - Fixed extensions built for upstream 1.7.x failing with `Cannot find module '@earendil-works/pi-coding-agent'`: the extension loader, the compiled-binary virtual modules, and the host-provided package check now map the upstream `@earendil-works/*` import names to the running pi, like the legacy `@mariozechner/*` names
 - Fixed the published package shipping compiled code for removed features (bug reporting, Radius MCP setup and login selector, session sharing, the version check, the Armin and 3D easter eggs, and the upstream announcement banner with its image): the build now cleans `dist/` first, so a deleted source file can no longer leave a compiled copy in the package. None of this code was reachable at runtime
+- Fixed the cache miss notice blaming a model switch after cache warming on providers whose returned model ID differs from the configured one (e.g. GitHub Copilot `claude-opus-5.5` served as `claude-opus-5-5`) ([#13009](https://github.com/earendil-works/pi/issues/13009))
 
 ### Changed
 
