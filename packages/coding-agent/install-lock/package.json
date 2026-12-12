@@ -1,10 +1,10 @@
 {
 	"name": "@rezalabs/pi-install",
-	"version": "1.7.4",
+	"version": "1.7.5",
 	"private": true,
 	"description": "Lockfile root used by the Pi installer and updater.",
 	"dependencies": {
-		"@rezalabs/pi": "1.7.4"
+		"@rezalabs/pi": "1.7.5"
 	},
 	"overrides": {
 		"protobufjs": "7.6.6"
