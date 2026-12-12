@@ -1,0 +1,4 @@
+#!/bin/sh
+
+# Rejects a commit message that breaks the commit convention (see scripts/check-commit-messages.mjs).
+node scripts/check-commit-messages.mjs --message-file "$1"

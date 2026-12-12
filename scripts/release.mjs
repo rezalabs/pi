@@ -26,6 +26,7 @@
 import { execSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { checkCommitMessage } from "./check-commit-messages.mjs";
 import { stampChangelogForRelease } from "./release-changelog.mjs";
 import { getPublicWorkspacePackages } from "./release-packages.mjs";
 
@@ -35,6 +36,15 @@ const SEMVER_RE = /^\d+\.\d+\.\d+$/;
 
 if (!RELEASE_TARGET || (!BUMP_TYPES.has(RELEASE_TARGET) && !SEMVER_RE.test(RELEASE_TARGET))) {
 	console.error("Usage: node scripts/release.mjs <major|minor|patch|x.y.z>");
+	process.exit(1);
+}
+
+const releaseCommitMessage = (version) => `chore(release): bump version to ${version}`;
+
+// Refuse to start with a message the commit convention rejects, before anything is changed.
+const releaseMessageProblems = checkCommitMessage(releaseCommitMessage("0.0.0"));
+if (releaseMessageProblems.length > 0) {
+	console.error(`Error: the release commit message breaks the commit convention:\n  - ${releaseMessageProblems.join("\n  - ")}`);
 	process.exit(1);
 }
 
@@ -296,11 +306,15 @@ console.log();
 // changelog section in the release commit is the release notes.
 console.log("Committing and tagging...");
 stageChangedFiles();
-run(`git commit -m "chore(release): bump version to ${version}"`);
+run(`git commit -m "${releaseCommitMessage(version)}"`);
 run(`git tag -m "" v${version}`);
 console.log();
 
-// 8. Push
+// 8. Push. Every commit about to be pushed must follow the commit convention, whatever created it.
+console.log("Checking the commit messages about to be pushed...");
+run("node scripts/check-commit-messages.mjs --range origin/main..HEAD");
+console.log();
+
 console.log("Pushing to remote...");
 run("git push origin main");
 run(`git push origin v${version}`);

@@ -93,7 +93,7 @@ Committing:
 - Stage explicit paths (`git add <path1> <path2>`); never `git add -A` / `git add .`.
 - Before committing, run `git status` and verify you are only staging your files.
 - `packages/ai/src/models.generated.ts` may always be included alongside your files.
-- Message format: `{feat,fix,docs}[(ai,tui,agent,coding-agent)]: <commit message> (optionally multiple lines)`. Message is informative and concise.
+- Message format: Conventional Commits, `<type>(<scope>)!: <description>`, with one of build, chore, ci, docs, feat, fix, perf, refactor, revert, style, test. The header is at most 72 characters, starts lowercase, and has no period; the body is wrapped at 72 characters. The release commit is `chore(release): bump version to X.Y.Z`. `scripts/check-commit-messages.mjs` enforces this in the commit-msg and pre-push hooks, in CI, and in the release script (`npm run check:commit-messages` checks the unpushed commits). The hooks need husky: run `npm run prepare` once in a clone that was installed with `--ignore-scripts`.
 
 Never run (destroys other agents' work or bypasses checks):
 

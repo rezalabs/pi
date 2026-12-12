@@ -1,0 +1,5 @@
+#!/bin/sh
+
+# Rejects a push that adds a commit whose message breaks the commit convention. This also catches commits made
+# without the commit-msg hook, such as those of a clone where husky is not installed.
+node scripts/check-commit-messages.mjs --pre-push
