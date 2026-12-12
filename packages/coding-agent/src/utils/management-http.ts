@@ -17,7 +17,7 @@ export interface FetchRetryOptions {
  * Fetch a management HTTP resource with a bounded immediate retry.
  *
  * This is intentionally a transport-level helper for idempotent management
- * requests (version checks, catalogs, and downloads). It must not be used for
+ * requests (catalogs and downloads). It must not be used for
  * agent/model operations: those can fail after the HTTP request starts and are
  * retried by their semantic caller instead.
  *
