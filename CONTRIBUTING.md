@@ -34,8 +34,6 @@ npm run check                  # lint, format, typecheck, and repo invariants
 
 Requires Node.js 22.19 or newer. Source-only checks must be reproducible offline: model data is committed in `packages/ai/src/providers/data/` and builds never fetch a catalog (see [Model catalog](AGENTS.md#model-catalog) in AGENTS.md).
 
-Before running `p2` (under `apps/`, outside the fork's published scope), build the env daemon as documented in AGENTS.md; most contributors only need `packages/*`.
-
 ## Working conventions
 
 The binding rules live in [AGENTS.md](AGENTS.md) (code quality, commands, git discipline, changelog format). The essentials:
