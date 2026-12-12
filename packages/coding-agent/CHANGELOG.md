@@ -16,6 +16,7 @@
 
 - Removed the Windows startup step that deleted `node_modules/.pi-native-quarantine`, a folder only the removed self-update created
 - Removed the share-viewer and gist branches from the exported HTML's message links; links to a message in an exported file are unchanged
+- Removed the experimental first-run dialog and the `enableAnalytics` and `trackingId` settings: the dialog's only question was an analytics opt-in, and no analytics were ever collected or sent. Existing `settings.json` files with these keys still load
 
 ## [1.7.1] - 2026-12-11
 
