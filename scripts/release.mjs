@@ -58,7 +58,9 @@ function assertPackagesAreRegisteredWithNpm() {
 
 	console.log("Checking npm package registration...");
 	for (const packageName of packageNames) {
-		const result = spawnSync(process.platform === "win32" ? "npm.cmd" : "npm", ["view", packageName, "version", "--json"], {
+		// Through a shell: on Windows npm is a .cmd file, which Node refuses to spawn directly (EINVAL).
+		const result = spawnSync(`npm view ${packageName} version --json`, {
+			shell: true,
 			encoding: "utf8",
 			stdio: ["ignore", "pipe", "pipe"],
 		});
@@ -89,8 +91,8 @@ function assertPackagesAreRegisteredWithNpm() {
 // e.g. source that references a model the committed catalog lacks.
 function buildOfflineWithCommittedModelCatalog() {
 	console.log("$ npm run build:offline");
-	const npm = process.platform === "win32" ? "npm.cmd" : "npm";
-	const result = spawnSync(npm, ["run", "build:offline"], { stdio: "inherit" });
+	// Through a shell: on Windows npm is a .cmd file, which Node refuses to spawn directly (EINVAL).
+	const result = spawnSync("npm run build:offline", { shell: true, stdio: "inherit" });
 	// Only a build that ran and exited non-zero says anything about the catalog.
 	if (result.error || result.signal) {
 		const cause = result.error ? result.error.message : `it was stopped by ${result.signal}`;
