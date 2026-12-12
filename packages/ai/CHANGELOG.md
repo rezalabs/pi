@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.7.4] - 2026-12-12
+
 ### Added
 
 - Added DeepSeek V4.1 Flash Fast (`deepseek-v4.1-flash-fast`) to the `opencode-go` provider and GPT-6.3 Astra (`gpt-6.3-astra`) to the `radius` provider from the refreshed model catalog, which also updates prices and output limits of several Hugging Face and OpenRouter models

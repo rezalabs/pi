@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.7.4] - 2026-12-12
+
 ### Changed
 
 - Pi is no longer published to npm. Each GitHub release attaches `rezalabs-pi.tgz` and the same file as `rezalabs-pi-X.Y.Z.tgz`, which bundle the other `@rezalabs/*` packages; install or update with `npm install -g --ignore-scripts https://github.com/rezalabs/pi/releases/latest/download/rezalabs-pi.tgz`, which `pi update` now prints

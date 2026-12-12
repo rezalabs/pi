@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.7.4] - 2026-12-12
+
 ### Changed
 
 - This package is no longer published to npm. It ships bundled inside the `@rezalabs/pi` install tarball attached to each GitHub release; other projects build it from a checkout
