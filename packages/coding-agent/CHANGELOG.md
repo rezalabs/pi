@@ -19,6 +19,7 @@
 - Fixed the cache miss notice blaming a model switch after cache warming on providers whose returned model ID differs from the configured one (e.g. GitHub Copilot `claude-opus-5.5` served as `claude-opus-5-5`) ([#13009](https://github.com/earendil-works/pi/issues/13009))
 - Fixed the same `AGENTS.md` being added to the system prompt twice when the agent dir and an ancestor directory reach it through a symlink or, on Windows, in different casing (`PI_CODING_AGENT_DIR=C:\Temp\demo` for `C:\Temp\Demo`). Extension discovery now also loads a symlinked extension file once, and file edits now share one queue for a new file named in different casing on Windows ([#13004](https://github.com/earendil-works/pi/issues/13004), [#12534](https://github.com/earendil-works/pi/issues/12534), [#8116](https://github.com/earendil-works/pi/issues/8116))
 - Fixed Qwen Token Plan models with a thinking toggle (qwen3.8, DeepSeek V4, Kimi K3.1) turning thinking level `off` into `low`, and capped thinking on toggle-only qwen3.6/qwen3.7 models with `thinking_budget` ([#12996](https://github.com/earendil-works/pi/issues/12996))
+- Updated `minimatch` to 11.0.10 (fixes GHSA-3924-r96c-gp9w) and the `ws` WebSocket library in the install lock to 8.23.2 (fixes GHSA-37g9-w4hg-h9qr, GHSA-rx28-c24h-x234, and GHSA-w7p6-25gg-jppr: remote memory exhaustion and an uncaught exception in a peer's frames)
 
 ### Removed
 
