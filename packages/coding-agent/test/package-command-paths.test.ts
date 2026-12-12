@@ -619,7 +619,7 @@ describe("package commands", () => {
 		}
 	});
 
-	it("directs self-update to the npm package instead of updating itself", async () => {
+	it("directs self-update to the GitHub release tarball instead of updating itself", async () => {
 		const fetchSpy = vi.fn(async () => {
 			throw new Error("unexpected fetch");
 		});
@@ -631,7 +631,9 @@ describe("package commands", () => {
 
 			const stdout = logSpy.mock.calls.map(([message]) => String(message)).join("\n");
 			expect(stdout).toContain("Self-update is not available in this fork");
-			expect(stdout).toContain("npm install -g @rezalabs/pi@latest");
+			expect(stdout).toContain(
+				"npm install -g --ignore-scripts https://github.com/rezalabs/pi/releases/latest/download/rezalabs-pi.tgz",
+			);
 			expect(process.exitCode).toBeUndefined();
 			expect(fetchSpy).not.toHaveBeenCalled();
 		} finally {

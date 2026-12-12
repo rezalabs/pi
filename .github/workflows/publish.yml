@@ -1,7 +1,7 @@
 name: Publish
 
-# Publishes the @rezalabs/* packages to npm for release tags (or a manually
-# dispatched tag).
+# Creates the GitHub release for a release tag (or a manually dispatched tag) and attaches the install tarball:
+# @rezalabs/pi with the other workspace packages bundled inside it. Nothing is published to npm.
 
 on:
   push:
@@ -10,11 +10,11 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Tag to publish (e.g., v1.2.3)'
+        description: 'Tag to release (e.g., v1.2.3)'
         required: true
         type: string
       source_ref:
-        description: 'Source ref to publish (defaults to tag; use only for release recovery)'
+        description: 'Source ref to build (defaults to tag; use only for release recovery)'
         required: false
         type: string
 
@@ -25,12 +25,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  publish-npm:
+  github-release:
     runs-on: ubuntu-latest
-    environment: npm-publish
     permissions:
-      contents: read
-      id-token: write
+      contents: write
     env:
       RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
       SOURCE_REF: ${{ github.event.inputs.source_ref || github.event.inputs.tag || github.ref_name }}
@@ -45,7 +43,6 @@ jobs:
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: '22'
-          registry-url: 'https://registry.npmjs.org'
           # No dependency cache: a job that publishes must not restore one that another run could have poisoned.
           package-manager-cache: false
 
@@ -67,18 +64,26 @@ jobs:
       - name: Test
         run: npm test
 
-      - name: Smoke-test packed npm consumer
+      - name: Smoke-test the packages and the release tarball
         run: npm run check:package-install
 
-      # Trusted publishing needs npm 11.5.1 or newer, and Node 22 bundles npm 10. The version is pinned, and no
-      # lifecycle script runs.
-      - name: Upgrade npm for trusted publishing
-        run: | # zizmor: ignore[adhoc-packages]
-          npm install -g npm@11.16.0 --ignore-scripts
-          npm --version
+      # The same tarball goes up under two names: rezalabs-pi.tgz keeps the releases/latest/download URL stable,
+      # and rezalabs-pi-X.Y.Z.tgz shows the version in the file name.
+      - name: Build the release tarball and notes
+        run: |
+          node scripts/github-release-tarball.mjs --out release --skip-build
+          cp release/rezalabs-pi.tgz "release/rezalabs-pi-${RELEASE_TAG#v}.tgz"
+          node scripts/release-notes.mjs extract --tag "$RELEASE_TAG" --out release/notes.md
 
-      - name: Validate npm tarball publication with provenance
-        run: node scripts/publish.mjs --dry-run
-
-      - name: Publish npm packages
-        run: node scripts/publish.mjs
+      # A rerun for an existing release replaces its tarballs and keeps its notes.
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          assets=(release/rezalabs-pi.tgz "release/rezalabs-pi-${RELEASE_TAG#v}.tgz")
+          if gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "${assets[@]}" --clobber
+          else
+            gh release create "$RELEASE_TAG" "${assets[@]}" --verify-tag --title "$RELEASE_TAG" --notes-file release/notes.md
+          fi

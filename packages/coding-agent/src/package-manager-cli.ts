@@ -5,7 +5,7 @@ import chalk from "chalk";
 import lockfile from "proper-lockfile";
 import { selectConfig } from "./cli/config-selector.ts";
 import { createProjectTrustContext } from "./cli/project-trust.ts";
-import { APP_NAME, CONFIG_DIR_NAME, getAgentDir, getPackageDir, PACKAGE_NAME } from "./config.ts";
+import { APP_NAME, CONFIG_DIR_NAME, getAgentDir, getPackageDir, RELEASE_TARBALL_URL } from "./config.ts";
 import type { InlineExtension } from "./core/extensions/types.ts";
 import { ModelRuntime } from "./core/model-runtime.ts";
 import { DefaultPackageManager, isOfflineModeEnabled } from "./core/package-manager.ts";
@@ -816,7 +816,7 @@ export async function handlePackageCommand(
 				if (updateTargetIncludesSelf(target)) {
 					console.log(
 						chalk.yellow(
-							`Self-update is not available in this fork. Update with: npm install -g ${PACKAGE_NAME}@latest`,
+							`Self-update is not available in this fork. Update with: npm install -g --ignore-scripts ${RELEASE_TARBALL_URL}`,
 						),
 					);
 				}

@@ -99,11 +99,9 @@ Unified LLM API with provider collections, automatic auth resolution, token and 
 
 ## Installation
 
-```bash
-npm install @rezalabs/pi-ai
-```
+This fork does not publish this package to a registry; it ships inside the `@rezalabs/pi` release tarball. To use it in another project, build it from a checkout as described in [Using local packages outside the monorepo](https://github.com/rezalabs/pi#using-local-packages-outside-the-monorepo).
 
-Tool parameters are JSON Schema. The examples build them with `@rezalabs/pi-schema`, which also types the arguments (`npm install @rezalabs/pi-schema`); TypeBox schemas and plain JSON Schema objects work as well.
+Tool parameters are JSON Schema. The examples build them with `@rezalabs/pi-schema`, which also types the arguments; TypeBox schemas and plain JSON Schema objects work as well.
 
 ## Quick Start
 

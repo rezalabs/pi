@@ -5,11 +5,8 @@ import { join } from "node:path";
 
 export const codingAgentName = "@rezalabs/pi";
 
-export function smokeTestCodingAgent(directory, runtime = process.execPath) {
-	const packageDir = join(directory, "node_modules", codingAgentName);
-	const manifest = JSON.parse(readFileSync(join(packageDir, "package.json"), "utf8"));
-	const home = mkdtempSync(join(tmpdir(), "pi-coding-agent-smoke-home-"));
-	const entry = join(directory, "coding-agent-smoke.mjs");
+/** An offline environment whose home and pi profile live in `home`, so a smoke test never touches the user's. */
+export function isolatedEnvironment(home) {
 	const env = {
 		PATH: process.env.PATH,
 		HOME: home,
@@ -24,6 +21,15 @@ export function smokeTestCodingAgent(directory, runtime = process.execPath) {
 	for (const name of ["SystemRoot", "SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT"]) {
 		if (process.env[name]) env[name] = process.env[name];
 	}
+	return env;
+}
+
+export function smokeTestCodingAgent(directory, runtime = process.execPath) {
+	const packageDir = join(directory, "node_modules", codingAgentName);
+	const manifest = JSON.parse(readFileSync(join(packageDir, "package.json"), "utf8"));
+	const home = mkdtempSync(join(tmpdir(), "pi-coding-agent-smoke-home-"));
+	const entry = join(directory, "coding-agent-smoke.mjs");
+	const env = isolatedEnvironment(home);
 	try {
 		writeFileSync(entry, `import assert from "node:assert/strict";
 import { createAgentSession, SessionManager, ModelRuntime } from "${codingAgentName}";

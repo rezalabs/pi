@@ -6,13 +6,13 @@ For native Windows setup, read [Windows Setup](windows.md). For Android, read [T
 
 ## 1. Install Pi
 
-Install Pi from npm (which does not pin transitive dependencies). This requires Node.js 22.19 or newer:
+Install Pi with npm from the tarball attached to the latest GitHub release (npm does not pin transitive dependencies). This requires Node.js 22.19 or newer:
 
 ```bash
-npm install -g --ignore-scripts @rezalabs/pi
+npm install -g --ignore-scripts https://github.com/rezalabs/pi/releases/latest/download/rezalabs-pi.tgz
 ```
 
-Pi does not require dependency lifecycle scripts for a normal npm installation.
+Run the same command to update Pi, and `pi --version` to see the installed version. To install a specific release, use its versioned tarball, for example `https://github.com/rezalabs/pi/releases/download/v1.7.4/rezalabs-pi-1.7.4.tgz`. Pi does not require dependency lifecycle scripts for a normal npm installation.
 
 With Nix on macOS or Linux, install the latest release from Pi's flake. Nix builds Pi from source:
 

@@ -13,9 +13,7 @@ dependencies.
 
 ## Installation
 
-```bash
-npm install @rezalabs/pi-schema
-```
+This fork does not publish this package to a registry; it ships inside the `@rezalabs/pi` release tarball. To use it in another project, build it from a checkout as described in [Using local packages outside the monorepo](https://github.com/rezalabs/pi#using-local-packages-outside-the-monorepo).
 
 ## Usage
 

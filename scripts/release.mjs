@@ -8,15 +8,14 @@
  *
  * Steps:
  * 1. Check the npm version and for uncommitted changes
- * 2. Verify every public workspace package is registered on npm,
- *    then build offline from the committed model data
+ * 2. Build offline from the committed model data
  * 3. Bump version via npm run version:xxx or set an explicit version
  * 4. Update CHANGELOG.md files: date the [Unreleased] entries as [version] - date and keep an empty
  *    [Unreleased] heading above them
  * 5. Regenerate the files derived from the version
  * 6. Run checks and tests
  * 7. Commit the release as `chore(release): bump version to X.Y.Z` and tag it without a tag message
- * 8. Push main and the tag to trigger CI publication
+ * 8. Push main and the tag; CI then creates the GitHub release with the install tarball
  *
  * The release commit holds only what the version changes: manifests, lockfiles, changelogs, and the files
  * derived from the version. Refresh the model catalog (`npm run generate:models`) and commit it before the
@@ -64,40 +63,6 @@ function run(cmd, options = {}) {
 function getVersion() {
 	const pkg = JSON.parse(readFileSync("packages/ai/package.json", "utf-8"));
 	return pkg.version;
-}
-
-function assertPackagesAreRegisteredWithNpm() {
-	const packageNames = getPublicWorkspacePackages().map((pkg) => pkg.name);
-	const unregisteredPackages = [];
-
-	console.log("Checking npm package registration...");
-	for (const packageName of packageNames) {
-		// Through a shell: on Windows npm is a .cmd file, which Node refuses to spawn directly (EINVAL).
-		const result = spawnSync(`npm view ${packageName} version --json`, {
-			shell: true,
-			encoding: "utf8",
-			stdio: ["ignore", "pipe", "pipe"],
-		});
-
-		if (result.status === 0 && result.stdout.trim()) {
-			console.log(`  ${packageName}`);
-			continue;
-		}
-
-		const output = [result.stdout, result.stderr, result.error?.message].filter(Boolean).join("\n");
-		if (output.includes("E404") || output.includes("404 Not Found")) {
-			unregisteredPackages.push(packageName);
-			continue;
-		}
-
-		throw new Error(output ? `Failed to query npm registration for ${packageName}\n${output}` : `Failed to query npm registration for ${packageName}`);
-	}
-
-	if (unregisteredPackages.length > 0) {
-		throw new Error(`The following public workspace packages are not registered on npm:\n${unregisteredPackages.map((packageName) => `  ${packageName}`).join("\n")}\nRegister them before running a release.`);
-	}
-
-	console.log("  All public workspace packages are registered on npm\n");
 }
 
 // Release tags are immutable, so the tagged checkout must build the release
@@ -253,10 +218,7 @@ if (status && status.trim()) {
 }
 console.log("  Working directory clean\n");
 
-// 2. Verify npm package registration before modifying the worktree.
-assertPackagesAreRegisteredWithNpm();
-
-// Verify the committed model catalog builds offline before modifying versions,
+// 2. Verify the committed model catalog builds offline before modifying versions,
 // so a failure leaves the worktree clean.
 console.log("Building offline with the committed model catalog...");
 buildOfflineWithCommittedModelCatalog();
@@ -298,7 +260,7 @@ if (process.env.PI_RELEASE_SKIP_TESTS === "1") {
 	console.log();
 }
 
-console.log("Checking the packed coding-agent consumer install...");
+console.log("Checking the packed consumer installs and the release tarball...");
 run("npm run check:package-install");
 console.log();
 
@@ -320,4 +282,4 @@ run("git push origin main");
 run(`git push origin v${version}`);
 console.log();
 
-console.log(`=== Prepared release v${version}; CI publication starts after the tag push ===`);
+console.log(`=== Prepared release v${version}; CI creates the GitHub release after the tag push ===`);

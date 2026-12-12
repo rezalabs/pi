@@ -56,7 +56,7 @@ Upstream fixes do not land here by merging upstream. Each candidate is verified 
 
 ## Releases
 
-Versioning is lockstep across all published packages, driven by `scripts/release.mjs` and the `publish.yml` workflow on tags. Maintainers follow the release section in [AGENTS.md](AGENTS.md#releasing); contributors do not cut releases.
+Versioning is lockstep across all released packages, driven by `scripts/release.mjs` and the `publish.yml` workflow on tags. Maintainers follow the release section in [AGENTS.md](AGENTS.md#releasing); contributors do not cut releases.
 
 ## Security
 

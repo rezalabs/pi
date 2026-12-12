@@ -4,6 +4,12 @@
 
 Use the SDK for in-process TypeScript integration. For a language-independent or isolated subprocess, see [CLI Integration](cli-integration.md).
 
+This fork does not publish to npm. Add the package to a project from the versioned tarball of the [release](https://github.com/rezalabs/pi/releases) you want, for example:
+
+```bash
+npm install --ignore-scripts https://github.com/rezalabs/pi/releases/download/v1.7.4/rezalabs-pi-1.7.4.tgz
+```
+
 ```typescript
 import { createAgentSession } from "@rezalabs/pi";
 

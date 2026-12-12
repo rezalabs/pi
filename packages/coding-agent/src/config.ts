@@ -257,6 +257,8 @@ export const APP_NAME: string = piConfigName || "pi";
 export const APP_TITLE: string = piConfigName ? APP_NAME : "π";
 export const CONFIG_DIR_NAME: string = pkg.piConfig?.configDir || ".pi";
 export const VERSION: string = pkg.version || "0.0.0";
+/** The latest release's install tarball; the asset name is `releaseAssetName` in scripts/github-release-tarball.mjs. */
+export const RELEASE_TARBALL_URL = "https://github.com/rezalabs/pi/releases/latest/download/rezalabs-pi.tgz";
 
 // e.g., PI_CODING_AGENT_DIR or TAU_CODING_AGENT_DIR
 export const ENV_AGENT_DIR = `${APP_NAME.toUpperCase()}_CODING_AGENT_DIR`;

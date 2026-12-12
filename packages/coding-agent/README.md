@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://www.npmjs.com/package/@rezalabs/pi"><img alt="npm" src="https://img.shields.io/npm/v/@rezalabs/pi?style=flat-square&logo=npm&logoColor=white" /></a>
+  <a href="https://github.com/rezalabs/pi/releases/latest"><img alt="GitHub release" src="https://img.shields.io/github/v/release/rezalabs/pi?style=flat-square&logo=github&logoColor=white" /></a>
 </p>
 
 > `@rezalabs/pi` is a maintained fork of [earendil-works/pi](https://github.com/earendil-works/pi). See [CONTRIBUTING.md](https://github.com/rezalabs/pi/blob/main/CONTRIBUTING.md).
@@ -19,10 +19,10 @@ Use Pi [interactively](docs/usage.md), automate it in [print or JSON mode](docs/
 Install the command-line interface:
 
 ```bash
-npm install -g --ignore-scripts @rezalabs/pi
+npm install -g --ignore-scripts https://github.com/rezalabs/pi/releases/latest/download/rezalabs-pi.tgz
 ```
 
-(npm does not pin transitive dependencies.)
+The tarball is attached to every [GitHub release](https://github.com/rezalabs/pi/releases), also as `rezalabs-pi-X.Y.Z.tgz` for a specific version; run the same command to update, and `pi --version` to see the installed version. (npm does not pin transitive dependencies.)
 
 Pi requires Node.js 22.19 or newer. Pi does not require dependency lifecycle scripts for a normal npm installation.
 

@@ -272,11 +272,11 @@ Add `--local` or `-l` to `install`, `remove`, `uninstall`, or `config` to use pr
 
 ### Update Pi or packages
 
-Running `pi update` without a target updates all installed packages. This fork does not update itself: `pi update` prints the npm command to update Pi instead.
+Running `pi update` without a target updates all installed packages. This fork does not update itself: `pi update` prints the npm command that installs the latest GitHub release instead.
 
 | Task | Command |
 |---|---|
-| Update Pi | `npm install -g @rezalabs/pi@latest` |
+| Update Pi | `npm install -g --ignore-scripts https://github.com/rezalabs/pi/releases/latest/download/rezalabs-pi.tgz` |
 | Update all installed packages | `pi update --extensions` |
 | Update one installed package | `pi update <source>` |
 | Refresh model catalogs | `pi update --models` |
