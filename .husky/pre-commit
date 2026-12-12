@@ -3,15 +3,13 @@
 # Get list of staged files before running check
 STAGED_FILES=$(git diff --cached --name-only)
 
-node scripts/check-lockfile-commit.mjs
-if [ $? -ne 0 ]; then
+if ! node scripts/check-lockfile-commit.mjs; then
   exit 1
 fi
 
 # Run the check script (formatting, linting, and type checking)
 echo "Running formatting, linting, and type checking..."
-npm run check
-if [ $? -ne 0 ]; then
+if ! npm run check; then
   echo "❌ Checks failed. Please fix the errors before committing."
   exit 1
 fi
@@ -28,8 +26,7 @@ done
 
 if [ $RUN_BROWSER_SMOKE -eq 1 ]; then
   echo "Running browser smoke check..."
-  npm run check:browser-smoke
-  if [ $? -ne 0 ]; then
+  if ! npm run check:browser-smoke; then
     echo "❌ Browser smoke check failed."
     exit 1
   fi

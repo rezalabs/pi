@@ -30,6 +30,8 @@ fi
 build_dir="$(mktemp -d "${TMPDIR:-/tmp}/pi-tui-linux.XXXXXX")"
 trap 'rm -rf "$build_dir"' EXIT
 
+# The commas in the -Wl flags are part of the linker option syntax, not array separators.
+# shellcheck disable=SC2054
 common_flags=(
     -std=c11
     -D_POSIX_C_SOURCE=200809L
