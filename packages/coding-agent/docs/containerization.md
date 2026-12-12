@@ -41,7 +41,7 @@ FROM node:24-bookworm-slim
 RUN apt-get update \
   && apt-get install -y --no-install-recommends bash ca-certificates git ripgrep \
   && rm -rf /var/lib/apt/lists/*
-RUN npm install -g --ignore-scripts https://github.com/rezalabs/pi/releases/latest/download/rezalabs-pi.tgz
+RUN npm install -g --ignore-scripts --allow-remote=all https://github.com/rezalabs/pi/releases/latest/download/rezalabs-pi.tgz
 
 WORKDIR /workspace
 ENTRYPOINT ["pi"]

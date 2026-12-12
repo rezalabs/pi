@@ -276,7 +276,7 @@ Running `pi update` without a target updates all installed packages. This fork d
 
 | Task | Command |
 |---|---|
-| Update Pi | `npm install -g --ignore-scripts https://github.com/rezalabs/pi/releases/latest/download/rezalabs-pi.tgz` |
+| Update Pi | `npm install -g --ignore-scripts --allow-remote=all https://github.com/rezalabs/pi/releases/latest/download/rezalabs-pi.tgz` |
 | Update all installed packages | `pi update --extensions` |
 | Update one installed package | `pi update <source>` |
 | Refresh model catalogs | `pi update --models` |

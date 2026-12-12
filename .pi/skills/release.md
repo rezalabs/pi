@@ -17,7 +17,7 @@ Run repository commands from the repo root. All released packages (the non-priva
 
 5. Pushing the tag also starts `.github/workflows/nix.yml`, which builds the tagged flake on Linux and macOS and then fast-forwards the `stable` branch to the release commit, so `nix run github:rezalabs/pi/stable` runs the latest release. When the Nix build fails, `stable` stays on the previous release. The tag cannot be moved, so fix `main` and ship the fix in the next release.
 
-6. Verify the release. Watch the run with `gh run list --repo rezalabs/pi --workflow publish.yml --limit 3` and `gh run watch <id> --repo rezalabs/pi --exit-status`. Then confirm `gh release view vX.Y.Z --repo rezalabs/pi` lists `rezalabs-pi.tgz` and `rezalabs-pi-X.Y.Z.tgz` and is marked latest, run `npm install -g --ignore-scripts https://github.com/rezalabs/pi/releases/latest/download/rezalabs-pi.tgz`, and confirm that `pi --version` prints the release version.
+6. Verify the release. Watch the run with `gh run list --repo rezalabs/pi --workflow publish.yml --limit 3` and `gh run watch <id> --repo rezalabs/pi --exit-status`. Then confirm `gh release view vX.Y.Z --repo rezalabs/pi` lists `rezalabs-pi.tgz` and `rezalabs-pi-X.Y.Z.tgz` and is marked latest, run `npm install -g --ignore-scripts --allow-remote=all https://github.com/rezalabs/pi/releases/latest/download/rezalabs-pi.tgz`, and confirm that `pi --version` prints the release version.
 
 ## Recovery
 

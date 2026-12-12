@@ -7,8 +7,10 @@ Use the SDK for in-process TypeScript integration. For a language-independent or
 This fork does not publish to npm. Add the package to a project from the versioned tarball of the [release](https://github.com/rezalabs/pi/releases) you want, for example:
 
 ```bash
-npm install --ignore-scripts https://github.com/rezalabs/pi/releases/download/v1.7.4/rezalabs-pi-1.7.4.tgz
+npm install --ignore-scripts --allow-remote=all https://github.com/rezalabs/pi/releases/download/v1.7.4/rezalabs-pi-1.7.4.tgz
 ```
+
+npm 12 refuses URL dependencies by default. Add `allow-remote=root` to the project's `.npmrc` so later installs, such as `npm ci`, may fetch the URL that `package.json` lists.
 
 ```typescript
 import { createAgentSession } from "@rezalabs/pi";

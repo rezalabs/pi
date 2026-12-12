@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Fixed the install and update command that `pi update` prints and the docs show failing with `EALLOWREMOTE` on npm 12, which refuses to install from a URL by default; the command now passes `--allow-remote=all`
+
 ## [1.7.4] - 2026-12-12
 
 ### Changed

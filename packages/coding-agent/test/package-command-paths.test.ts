@@ -632,7 +632,7 @@ describe("package commands", () => {
 			const stdout = logSpy.mock.calls.map(([message]) => String(message)).join("\n");
 			expect(stdout).toContain("Self-update is not available in this fork");
 			expect(stdout).toContain(
-				"npm install -g --ignore-scripts https://github.com/rezalabs/pi/releases/latest/download/rezalabs-pi.tgz",
+				"npm install -g --ignore-scripts --allow-remote=all https://github.com/rezalabs/pi/releases/latest/download/rezalabs-pi.tgz",
 			);
 			expect(process.exitCode).toBeUndefined();
 			expect(fetchSpy).not.toHaveBeenCalled();

@@ -36,10 +36,10 @@ Upstream issues and releases are tracked through the `upstream` git remote; the 
 Install the command-line interface:
 
 ```bash
-npm install -g --ignore-scripts https://github.com/rezalabs/pi/releases/latest/download/rezalabs-pi.tgz
+npm install -g --ignore-scripts --allow-remote=all https://github.com/rezalabs/pi/releases/latest/download/rezalabs-pi.tgz
 ```
 
-Every [GitHub release](https://github.com/rezalabs/pi/releases) attaches this tarball: `@rezalabs/pi` with the other workspace packages bundled inside it, so nothing of this fork is fetched from the npm registry. Each release attaches it twice, as `rezalabs-pi.tgz` for the command above and as `rezalabs-pi-X.Y.Z.tgz` with the version in the name. Run the same command to update and `pi --version` to see the installed version; to install a specific release, use its versioned tarball, such as `https://github.com/rezalabs/pi/releases/download/v1.7.4/rezalabs-pi-1.7.4.tgz`. (npm does not pin transitive dependencies.)
+npm 12 refuses to install from a URL unless `--allow-remote=all` allows it; older npm versions accept the option too. Every [GitHub release](https://github.com/rezalabs/pi/releases) attaches this tarball: `@rezalabs/pi` with the other workspace packages bundled inside it, so nothing of this fork is fetched from the npm registry. Each release attaches it twice, as `rezalabs-pi.tgz` for the command above and as `rezalabs-pi-X.Y.Z.tgz` with the version in the name. Run the same command to update and `pi --version` to see the installed version; to install a specific release, use its versioned tarball, such as `https://github.com/rezalabs/pi/releases/download/v1.7.4/rezalabs-pi-1.7.4.tgz`. (npm does not pin transitive dependencies.)
 
 Pi requires Node.js 22.19 or newer. Pi does not require dependency lifecycle scripts for a normal npm installation.
 

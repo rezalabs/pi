@@ -816,7 +816,7 @@ export async function handlePackageCommand(
 				if (updateTargetIncludesSelf(target)) {
 					console.log(
 						chalk.yellow(
-							`Self-update is not available in this fork. Update with: npm install -g --ignore-scripts ${RELEASE_TARBALL_URL}`,
+							`Self-update is not available in this fork. Update with: npm install -g --ignore-scripts --allow-remote=all ${RELEASE_TARBALL_URL}`,
 						),
 					);
 				}

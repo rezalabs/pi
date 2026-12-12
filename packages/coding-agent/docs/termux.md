@@ -25,7 +25,7 @@ Install Termux from [GitHub or F-Droid](https://github.com/termux/termux-app#ins
 3. Install Pi:
 
    ```bash
-   npm install -g --ignore-scripts https://github.com/rezalabs/pi/releases/latest/download/rezalabs-pi.tgz
+   npm install -g --ignore-scripts --allow-remote=all https://github.com/rezalabs/pi/releases/latest/download/rezalabs-pi.tgz
    ```
 
 4. Verify the installation:

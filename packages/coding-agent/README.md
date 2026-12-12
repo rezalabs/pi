@@ -19,10 +19,10 @@ Use Pi [interactively](docs/usage.md), automate it in [print or JSON mode](docs/
 Install the command-line interface:
 
 ```bash
-npm install -g --ignore-scripts https://github.com/rezalabs/pi/releases/latest/download/rezalabs-pi.tgz
+npm install -g --ignore-scripts --allow-remote=all https://github.com/rezalabs/pi/releases/latest/download/rezalabs-pi.tgz
 ```
 
-The tarball is attached to every [GitHub release](https://github.com/rezalabs/pi/releases), also as `rezalabs-pi-X.Y.Z.tgz` for a specific version; run the same command to update, and `pi --version` to see the installed version. (npm does not pin transitive dependencies.)
+npm 12 refuses to install from a URL unless `--allow-remote=all` allows it; older npm versions accept the option too. The tarball is attached to every [GitHub release](https://github.com/rezalabs/pi/releases), also as `rezalabs-pi-X.Y.Z.tgz` for a specific version; run the same command to update, and `pi --version` to see the installed version. (npm does not pin transitive dependencies.)
 
 Pi requires Node.js 22.19 or newer. Pi does not require dependency lifecycle scripts for a normal npm installation.
 
