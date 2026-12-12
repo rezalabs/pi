@@ -1,6 +1,6 @@
 import { Type } from "typebox";
 import { describe, expect, it } from "vitest";
-import { getModel, completeSimple as runSimple } from "../src/compat.ts";
+import { completeSimple as runSimple } from "../src/compat.ts";
 import type {
 	Api,
 	AssistantMessage,
@@ -10,6 +10,7 @@ import type {
 	SimpleStreamOptions,
 	ThinkingLevel,
 } from "../src/types.ts";
+import { getModel } from "./model-snapshot.ts";
 import { resolveApiKey } from "./oauth.ts";
 
 const codexToken = await resolveApiKey("openai-codex");

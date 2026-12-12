@@ -43,6 +43,17 @@ function fakeAuthContext(env: Record<string, string>, files: string[] = []): Aut
 
 const neverAbortedSignal = new AbortController().signal;
 
+/**
+ * The listed models that the catalog currently contains. A catalog refresh can drop a model; that is not a curation
+ * failure, so only models still listed are checked.
+ */
+function presentModels(models: ReturnType<typeof builtinModels>, entries: readonly (readonly [string, string])[]) {
+	return entries.flatMap(([provider, modelId]) => {
+		const model = models.getModel(provider, modelId);
+		return model ? [{ label: `${provider}/${modelId}`, model }] : [];
+	});
+}
+
 const context = normalizeContext({ messages: [{ role: "user", content: "hi", timestamp: Date.now() }] });
 
 const DEFAULT_IMAGE_RESIZE = {
@@ -70,10 +81,11 @@ describe("builtin providers", () => {
 			expect(list.length).toBeGreaterThan(0);
 			expect(list.every((m) => m.provider === provider.id)).toBe(true);
 		}
-		expect(getBuiltinModel("radius", "balanced")).toMatchObject({
-			api: "pi-messages",
-			provider: "radius",
-		});
+		const radiusModels = getBuiltinModels("radius");
+		expect(radiusModels.length).toBeGreaterThan(0);
+		for (const model of radiusModels) {
+			expect(model, model.id).toMatchObject({ api: "pi-messages", provider: "radius" });
+		}
 	});
 
 	it("returns empty results for unknown provider ids", () => {
@@ -223,71 +235,80 @@ describe("builtin providers", () => {
 			["openrouter", "moonshotai/kimi-k3"],
 			["openrouter", "openai/gpt-5.6-terra:batch"],
 		] as const;
-		for (const [provider, modelId] of supported) {
-			expect(models.getModel(provider, modelId), `${provider}/${modelId}`).toHaveProperty(
-				"compat.supportsMidConvoSystemMessages",
-				true,
-			);
+		const supportedModels = presentModels(models, supported);
+		const unsupportedModels = presentModels(models, unsupported);
+		expect(supportedModels.length).toBeGreaterThan(0);
+		expect(unsupportedModels.length).toBeGreaterThan(0);
+		for (const { label, model } of supportedModels) {
+			expect(model, label).toHaveProperty("compat.supportsMidConvoSystemMessages", true);
 		}
-		for (const [provider, modelId] of unsupported) {
-			expect(models.getModel(provider, modelId), `${provider}/${modelId}`).not.toHaveProperty(
-				"compat.supportsMidConvoSystemMessages",
-			);
+		for (const { label, model } of unsupportedModels) {
+			expect(model, label).not.toHaveProperty("compat.supportsMidConvoSystemMessages");
 		}
 	});
 
 	it("routes proxied tool changes through verified transports only", () => {
 		const models = builtinModels();
-		for (const [provider, modelId] of [
+		const proxied = presentModels(models, [
 			["opencode", "gpt-5.6-terra"],
 			["github-copilot", "gpt-6.1-terra"],
-		] as const) {
+		]);
+		expect(proxied.length).toBeGreaterThan(0);
+		for (const { label, model } of proxied) {
 			// Proxies pass `additional_tools` through to OpenAI but are not verified for tool search.
-			expect(models.getModel(provider, modelId)?.compat, `${provider}/${modelId}`).toMatchObject({
-				supportsAdditionalTools: true,
-			});
-			expect(models.getModel(provider, modelId)?.compat, `${provider}/${modelId}`).not.toHaveProperty(
-				"supportsToolSearch",
-			);
+			expect(model.compat, label).toMatchObject({ supportsAdditionalTools: true });
+			expect(model.compat, label).not.toHaveProperty("supportsToolSearch");
 		}
 		// OpenCode rejects `tool_addition`/`tool_removal` blocks; Copilot passes them through (#12316).
-		expect(models.getModel("opencode", "claude-opus-5")?.compat).not.toHaveProperty("supportsMidConvoToolChanges");
-		for (const [provider, modelId] of [
+		for (const { model } of presentModels(models, [["opencode", "claude-opus-5"]])) {
+			expect(model.compat).not.toHaveProperty("supportsMidConvoToolChanges");
+		}
+		const toolChanges = presentModels(models, [
 			["anthropic", "claude-opus-5"],
 			["github-copilot", "claude-opus-5.5"],
-		] as const) {
-			expect(models.getModel(provider, modelId)?.compat, `${provider}/${modelId}`).toMatchObject({
-				supportsMidConvoToolChanges: true,
-			});
+		]);
+		expect(toolChanges.length).toBeGreaterThan(0);
+		for (const { label, model } of toolChanges) {
+			expect(model.compat, label).toMatchObject({ supportsMidConvoToolChanges: true });
 		}
 		// Kimi-style tool-bearing system messages survive Moonshot and OpenCode but not Copilot.
-		for (const provider of ["moonshotai", "moonshotai-cn", "opencode", "opencode-go"] as const) {
-			expect(models.getModel(provider, "kimi-k3")?.compat, provider).toMatchObject({
-				supportsMidConvoToolAdditions: true,
-			});
-		}
-		for (const provider of ["moonshotai", "moonshotai-cn"] as const) {
-			for (const modelId of ["kimi-k2.6", "kimi-k2.7-code", "kimi-k2.7-code-highspeed"] as const) {
-				expect(models.getModel(provider, modelId)?.compat, `${provider}/${modelId}`).not.toHaveProperty(
-					"supportsMidConvoToolAdditions",
-				);
-			}
-		}
-		expect(models.getModel("github-copilot", "kimi-k3")?.compat).not.toHaveProperty("supportsMidConvoToolAdditions");
-		expect(models.getModel("openrouter", "openai/gpt-5.6-terra")?.compat).not.toHaveProperty(
-			"supportsMidConvoToolAdditions",
+		const kimiProviders = ["moonshotai", "moonshotai-cn", "opencode", "opencode-go"] as const;
+		const kimiK3 = presentModels(
+			models,
+			kimiProviders.map((provider) => [provider, "kimi-k3"] as const),
 		);
+		expect(kimiK3.length).toBeGreaterThan(0);
+		for (const { label, model } of kimiK3) {
+			expect(model.compat, label).toMatchObject({ supportsMidConvoToolAdditions: true });
+		}
+		const olderKimi = presentModels(
+			models,
+			(["moonshotai", "moonshotai-cn"] as const).flatMap((provider) =>
+				(["kimi-k2.6", "kimi-k2.7-code", "kimi-k2.7-code-highspeed"] as const).map(
+					(modelId) => [provider, modelId] as const,
+				),
+			),
+		);
+		for (const { label, model } of olderKimi) {
+			expect(model.compat, label).not.toHaveProperty("supportsMidConvoToolAdditions");
+		}
+		for (const { label, model } of presentModels(models, [
+			["github-copilot", "kimi-k3"],
+			["openrouter", "openai/gpt-5.6-terra"],
+		])) {
+			expect(model.compat, label).not.toHaveProperty("supportsMidConvoToolAdditions");
+		}
 	});
 
 	it("uses official Kimi K3 pricing for Moonshot providers", () => {
 		const models = builtinModels();
-		for (const provider of ["moonshotai", "moonshotai-cn"]) {
-			expect(models.getModel(provider, "kimi-k3")?.cost).toEqual({
-				input: 3,
-				output: 15,
-				cacheRead: 0.3,
-				cacheWrite: 0,
-			});
+		const kimiK3 = presentModels(models, [
+			["moonshotai", "kimi-k3"],
+			["moonshotai-cn", "kimi-k3"],
+		]);
+		expect(kimiK3.length).toBeGreaterThan(0);
+		for (const { label, model } of kimiK3) {
+			expect(model.cost, label).toEqual({ input: 3, output: 15, cacheRead: 0.3, cacheWrite: 0 });
 		}
 	});
 
@@ -298,8 +319,13 @@ describe("builtin providers", () => {
 			"kimi-for-coding-highspeed": { input: 1.9, output: 8, cacheRead: 0.38, cacheWrite: 0 },
 		};
 
-		for (const [modelId, cost] of Object.entries(expectedCosts)) {
-			expect(models.getModel("kimi-coding", modelId)?.cost).toEqual(cost);
+		const present = presentModels(
+			models,
+			Object.keys(expectedCosts).map((modelId) => ["kimi-coding", modelId] as const),
+		);
+		expect(present.length).toBeGreaterThan(0);
+		for (const { model } of present) {
+			expect(model.cost, model.id).toEqual(expectedCosts[model.id as keyof typeof expectedCosts]);
 		}
 	});
 

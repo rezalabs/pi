@@ -59,7 +59,8 @@ vi.mock("@aws-sdk/client-bedrock-runtime", () => {
 });
 
 import { stream as streamBedrock } from "../src/api/bedrock-converse-stream.ts";
-import { getModel, normalizeContext } from "../src/compat.ts";
+import { normalizeContext } from "../src/compat.ts";
+import { getModel } from "./model-snapshot.ts";
 
 const model = getModel("amazon-bedrock", "us.anthropic.claude-opus-4-8");
 const context = normalizeContext({ messages: [{ role: "user", content: "hi", timestamp: Date.now() }] });

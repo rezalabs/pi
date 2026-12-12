@@ -10,12 +10,12 @@ import { Agent } from "@rezalabs/pi-agent-core";
 import {
 	type AssistantMessage,
 	createAssistantMessageEventStream,
-	getModel,
 	type ImageContent,
 	type TextContent,
 } from "@rezalabs/pi-ai/compat";
 import { Type } from "typebox";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { getModel } from "../../ai/test/model-snapshot.ts";
 import { AgentSession } from "../src/core/agent-session.ts";
 import { AuthStorage } from "../src/core/auth-storage.ts";
 import { SessionManager } from "../src/core/session-manager.ts";

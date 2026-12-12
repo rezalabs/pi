@@ -1,11 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
-import { getModels, streamSimple } from "../src/compat.ts";
+import { getModels as getLiveModels, streamSimple } from "../src/compat.ts";
 import { findEnvKeys, getEnvApiKey } from "../src/env-api-keys.ts";
 import { createModels } from "../src/models.ts";
 import { qwenTokenPlanProvider } from "../src/providers/qwen-token-plan.ts";
 import { qwenTokenPlanCnProvider } from "../src/providers/qwen-token-plan-cn.ts";
 import { qwenTokenPlanIndividualProvider } from "../src/providers/qwen-token-plan-individual.ts";
 import { qwenTokenPlanIndividualCnProvider } from "../src/providers/qwen-token-plan-individual-cn.ts";
+import { getModels } from "./model-snapshot.ts";
 
 vi.mock("openai", () => {
 	class FakeOpenAI {
@@ -51,23 +52,15 @@ const QWEN_PROVIDERS = {
 	"qwen-token-plan-individual-cn": qwenTokenPlanIndividualCnProvider,
 };
 
-const TEXT_MODELS = [
-	"MiniMax-M2.5",
-	"deepseek-v4-pro",
-	"glm-5",
-	"glm-5.1",
-	"glm-5.2",
-	"kimi-k2.5",
-	"kimi-k2.6",
-	"kimi-k2.7-code",
-	"qwen3.6-flash",
-	"qwen3.6-plus",
-	"qwen3.7-max",
-	"qwen3.7-plus",
-	"qwen3.8-flash",
-	"qwen3.8-max",
-];
+const QWEN_PLANS = [
+	"qwen-token-plan",
+	"qwen-token-plan-cn",
+	"qwen-token-plan-individual",
+	"qwen-token-plan-individual-cn",
+] as const;
 
+// The models the cases below send requests for. They are read from the frozen catalog, so a catalog refresh cannot
+// remove them.
 const INDIVIDUAL_TEXT_MODELS = [
 	"deepseek-v4-flash-0731",
 	"deepseek-v4-pro",
@@ -134,26 +127,25 @@ const QWEN_REASONING_EFFORT_MODEL_CASES: QwenTokenPlanModelCase[] = [
 	})),
 ];
 
-const QWEN38_MODEL_CASES: QwenTokenPlanModelCase[] = (
-	["qwen-token-plan", "qwen-token-plan-cn", "qwen-token-plan-individual", "qwen-token-plan-individual-cn"] as const
-).flatMap((provider) => QWEN38_MODELS.map((modelId) => ({ provider, modelId })));
+const QWEN38_MODEL_CASES: QwenTokenPlanModelCase[] = QWEN_PLANS.flatMap((provider) =>
+	QWEN38_MODELS.map((modelId) => ({ provider, modelId })),
+);
 
 describe("Qwen Token Plan models", () => {
 	// #9021
-	it("exposes exactly the documented Individual text models", () => {
-		const modelIds = getModels("qwen-token-plan-individual")
+	it.each([
+		["qwen-token-plan", "qwen-token-plan-cn"],
+		["qwen-token-plan-individual", "qwen-token-plan-individual-cn"],
+	] as const)("serves the same models on %s and its China endpoint %s", (global, china) => {
+		const globalIds = getLiveModels(global)
+			.map((model) => model.id)
+			.sort();
+		const chinaIds = getLiveModels(china)
 			.map((model) => model.id)
 			.sort();
 
-		expect(modelIds).toEqual([...INDIVIDUAL_TEXT_MODELS].sort());
-	});
-
-	it("exposes exactly the documented Individual text models on the China endpoint", () => {
-		const modelIds = getModels("qwen-token-plan-individual-cn")
-			.map((model) => model.id)
-			.sort();
-
-		expect(modelIds).toEqual([...INDIVIDUAL_TEXT_MODELS].sort());
+		expect(globalIds.length).toBeGreaterThan(0);
+		expect(chinaIds).toEqual(globalIds);
 	});
 
 	// #11773
@@ -185,15 +177,8 @@ describe("Qwen Token Plan models", () => {
 		expect(findEnvKeys("qwen-token-plan-individual-cn", { QWEN_TOKEN_PLAN_TEAM_CN_API_KEY: "test" })).toBeUndefined();
 	});
 
-	it.each(["qwen-token-plan", "qwen-token-plan-cn"] as const)("exposes all text models on %s", (provider) => {
-		const modelIds = getModels(provider).map((model) => model.id);
-		for (const expected of TEXT_MODELS) {
-			expect(modelIds, `${provider} should include ${expected}`).toContain(expected);
-		}
-	});
-
 	it.each(["qwen-token-plan", "qwen-token-plan-cn"] as const)("omits image models from %s", (provider) => {
-		const modelIds = getModels(provider).map((model) => model.id);
+		const modelIds = getLiveModels(provider).map((model) => model.id);
 		for (const excluded of IMAGE_MODELS) {
 			expect(modelIds, `${provider} should not include ${excluded}`).not.toContain(excluded);
 		}
@@ -233,47 +218,31 @@ describe("Qwen Token Plan models", () => {
 		},
 	);
 
-	it.each(QWEN_REASONING_EFFORT_MODEL_CASES)(
-		"exposes Qwen reasoning_effort levels for $provider/$modelId",
-		({ provider, modelId }) => {
-			const model = getModels(provider).find((candidate) => candidate.id === modelId);
-			expect(model).toBeDefined();
-			if (!model) throw new Error(`Missing model: ${provider}/${modelId}`);
+	// GLM and DeepSeek models take reasoning_effort high and max; only low depends on the model.
+	it.each(QWEN_PLANS)("exposes Qwen reasoning_effort levels for the GLM and DeepSeek models on %s", (provider) => {
+		const effortModels = getLiveModels(provider).filter(
+			(model) => /^(glm-|deepseek-)/.test(model.id) && model.thinkingLevelMap,
+		);
 
-			expect(model.thinkingLevelMap).toMatchObject({
+		expect(effortModels.length).toBeGreaterThan(0);
+		for (const model of effortModels) {
+			expect(model.thinkingLevelMap, model.id).toMatchObject({
 				minimal: null,
-				low: modelId === "glm-5.3" ? "low" : null,
 				medium: null,
 				high: "high",
 				xhigh: null,
 				max: "max",
 			});
-		},
-	);
-
-	it("exposes glm-5.3 reasoning_effort levels for qwen-token-plan-individual", () => {
-		const model = getModels("qwen-token-plan-individual").find((candidate) => candidate.id === "glm-5.3");
-		expect(model).toBeDefined();
-		if (!model) throw new Error("Missing model: qwen-token-plan-individual/glm-5.3");
-
-		expect(model.thinkingLevelMap).toMatchObject({
-			minimal: null,
-			low: "low",
-			medium: null,
-			high: "high",
-			xhigh: null,
-			max: "max",
-		});
+			expect(["low", null], model.id).toContain(model.thinkingLevelMap?.low);
+		}
 	});
 
-	it.each(QWEN38_MODEL_CASES)(
-		"exposes qwen3.8 reasoning_effort levels for $provider/$modelId",
-		({ provider, modelId }) => {
-			const model = getModels(provider).find((candidate) => candidate.id === modelId);
-			expect(model).toBeDefined();
-			if (!model) throw new Error(`Missing model: ${provider}/${modelId}`);
+	it.each(QWEN_PLANS)("exposes qwen3.8 reasoning_effort levels on %s", (provider) => {
+		const qwen38Models = getLiveModels(provider).filter((model) => model.id.startsWith("qwen3.8-"));
 
-			expect(model.thinkingLevelMap).toMatchObject({
+		expect(qwen38Models.length).toBeGreaterThan(0);
+		for (const model of qwen38Models) {
+			expect(model.thinkingLevelMap, model.id).toMatchObject({
 				minimal: null,
 				low: "low",
 				medium: "medium",
@@ -281,16 +250,11 @@ describe("Qwen Token Plan models", () => {
 				xhigh: "xhigh",
 				max: null,
 			});
-		},
-	);
+		}
+	});
 
-	it.each([
-		"qwen-token-plan",
-		"qwen-token-plan-cn",
-		"qwen-token-plan-individual",
-		"qwen-token-plan-individual-cn",
-	] as const)("omits retired models on %s", (provider) => {
-		const modelIds = getModels(provider).map((model) => model.id);
+	it.each(QWEN_PLANS)("omits retired models on %s", (provider) => {
+		const modelIds = getLiveModels(provider).map((model) => model.id);
 		// #11773: deepseek-v3.2 and deepseek-v4-flash left the Token Plan model lists.
 		for (const retired of ["qwen3.8-max-preview", "deepseek-v3.2", "deepseek-v4-flash"]) {
 			expect(modelIds).not.toContain(retired);

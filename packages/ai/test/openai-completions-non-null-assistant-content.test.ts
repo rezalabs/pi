@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { convertMessages } from "../src/api/openai-completions.ts";
-import { getModel, normalizeContext, stream } from "../src/compat.ts";
+import { normalizeContext, stream } from "../src/compat.ts";
 import type { AssistantMessage, Model, OpenAICompletionsCompat, Usage } from "../src/types.ts";
+import { getModel } from "./model-snapshot.ts";
 
 const emptyUsage: Usage = {
 	input: 0,

@@ -3,9 +3,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Agent } from "@rezalabs/pi-agent-core";
 import type { Api, Model } from "@rezalabs/pi-ai";
-import { getModel, streamSimple } from "@rezalabs/pi-ai/compat";
+import { streamSimple } from "@rezalabs/pi-ai/compat";
 import { getBuiltinModels, getBuiltinProviders } from "@rezalabs/pi-ai/providers/all";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { getModel } from "../../ai/test/model-snapshot.ts";
 import { AgentSession } from "../src/core/agent-session.ts";
 import { AuthStorage } from "../src/core/auth-storage.ts";
 import {

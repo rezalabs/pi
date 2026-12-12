@@ -1,7 +1,8 @@
 import { Type } from "typebox";
 import { describe, expect, it } from "vitest";
-import { getModel, stream } from "../src/compat.ts";
+import { stream } from "../src/compat.ts";
 import type { Context, Tool } from "../src/types.ts";
+import { getModel } from "./model-snapshot.ts";
 import { resolveApiKey } from "./oauth.ts";
 
 const oauthToken = await resolveApiKey("anthropic");

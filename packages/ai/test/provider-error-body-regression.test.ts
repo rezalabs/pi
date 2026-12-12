@@ -88,7 +88,8 @@ vi.mock("@aws-sdk/client-bedrock-runtime", () => {
 	};
 });
 
-import { getModel, normalizeContext } from "../src/compat.ts";
+import { normalizeContext } from "../src/compat.ts";
+import { getModel } from "./model-snapshot.ts";
 
 const context = normalizeContext({
 	systemPrompt: "",

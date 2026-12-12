@@ -394,11 +394,14 @@ describe("Models with image models", () => {
 		expect(provider.getModels().every((model) => isModelType(model, "chat"))).toBe(true);
 		expect(provider.getAllModels?.().some((model) => isModelType(model, "image"))).toBe(true);
 		expect(images.every((m) => m.type === "image" && m.api === "openrouter-images")).toBe(true);
-		expect(models.getModelsOfType("image").every((m) => m.provider === "openrouter")).toBe(true);
+		expect(models.getModelsOfType("image").filter((m) => m.api === "openrouter-images")).toEqual(images);
 
 		// One upstream id can expose separate chat and image operations.
-		const chat = models.getModel("openrouter", "google/gemini-3-pro-image");
-		const image = models.getModelOfType("image", "openrouter", "google/gemini-3-pro-image");
+		const chatIds = new Set(models.getModels("openrouter").map((model) => model.id));
+		const sharedId = images.map((model) => model.id).find((id) => chatIds.has(id));
+		expect(sharedId, "an id with both a chat and an image operation").toBeDefined();
+		const chat = models.getModel("openrouter", sharedId!);
+		const image = models.getModelOfType("image", "openrouter", sharedId!);
 		expect(chat?.api).toBe("openai-completions");
 		expect(image?.api).toBe("openrouter-images");
 

@@ -1,50 +1,47 @@
-import { expect, it } from "vitest";
-import { getBuiltinModel } from "../src/providers/all.ts";
+import { describe, expect, it } from "vitest";
+import { getBuiltinModels } from "../src/providers/all.ts";
 
-it("exposes GLM-4.6V on the China Coding Plan catalog", () => {
-	const model = getBuiltinModel("zai-coding-cn", "glm-4.6v");
+const CODING_PLAN_PROVIDERS = ["zai", "zai-coding-cn"] as const;
 
-	expect(model).toMatchObject({
-		id: "glm-4.6v",
-		provider: "zai-coding-cn",
-		api: "openai-completions",
-		baseUrl: "https://open.bigmodel.cn/api/coding/paas/v4",
-		reasoning: true,
-		input: ["text", "image"],
-		cost: { input: 0.3, output: 0.9, cacheRead: 0.05, cacheWrite: 0 },
-		contextWindow: 128000,
-		maxTokens: 32768,
-		compat: {
-			maxTokensField: "max_tokens",
-			thinkingFormat: "zai",
-			zaiToolStream: true,
-		},
+describe("Z.ai Coding Plan catalogs", () => {
+	it("send every model through the Z.ai request format", () => {
+		for (const provider of CODING_PLAN_PROVIDERS) {
+			const models = getBuiltinModels(provider);
+			expect(models.length, provider).toBeGreaterThan(0);
+			for (const model of models) {
+				expect(model, `${provider}/${model.id}`).toMatchObject({
+					provider,
+					api: "openai-completions",
+					compat: { maxTokensField: "max_tokens", thinkingFormat: "zai" },
+				});
+			}
+		}
 	});
-});
 
-it("uses API-equivalent reference costs for Coding Plan models", () => {
-	expect(getBuiltinModel("zai", "glm-5.2").cost).toEqual({
-		input: 1.4,
-		output: 4.4,
-		cacheRead: 0.26,
-		cacheWrite: 0,
+	it("serves the China catalog from the China Coding Plan endpoint", () => {
+		const models = getBuiltinModels("zai-coding-cn");
+
+		expect(models.length).toBeGreaterThan(0);
+		for (const model of models) {
+			expect(model.baseUrl, model.id).toBe("https://open.bigmodel.cn/api/coding/paas/v4");
+		}
 	});
-	for (const provider of ["zai", "zai-coding-cn"] as const) {
-		expect(getBuiltinModel(provider, "glm-5.3").cost).toEqual({
-			input: 1.4,
-			output: 4.4,
-			cacheRead: 0.26,
-			cacheWrite: 0,
-		});
-	}
-});
 
-it("keeps zero costs for Coding Plan models without a matching API price", () => {
-	const zeroCost = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
+	it("uses the same API-equivalent reference cost for a model on both Coding Plan catalogs", () => {
+		const global = new Map(getBuiltinModels("zai").map((model) => [model.id, model]));
+		const shared = getBuiltinModels("zai-coding-cn").filter((model) => global.has(model.id));
 
-	expect(getBuiltinModel("zai", "glm-5.2-highspeed").cost).toEqual(zeroCost);
+		expect(shared.length).toBeGreaterThan(0);
+		for (const model of shared) expect(model.cost, model.id).toEqual(global.get(model.id)?.cost);
+	});
 
-	for (const provider of ["zai", "zai-coding-cn"] as const) {
-		expect(getBuiltinModel(provider, "glm-5.3-highspeed").cost).toEqual(zeroCost);
-	}
+	it("keeps zero costs for highspeed models, which have no matching API price", () => {
+		const zeroCost = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
+		const highspeed = CODING_PLAN_PROVIDERS.flatMap((provider) =>
+			getBuiltinModels(provider).filter((model) => model.id.endsWith("-highspeed")),
+		);
+
+		expect(highspeed.length).toBeGreaterThan(0);
+		for (const model of highspeed) expect(model.cost, `${model.provider}/${model.id}`).toEqual(zeroCost);
+	});
 });

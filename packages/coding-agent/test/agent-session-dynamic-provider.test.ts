@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Provider } from "@rezalabs/pi-ai";
-import { getModel } from "@rezalabs/pi-ai/compat";
+import { getBuiltinModels } from "@rezalabs/pi-ai/providers/all";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AuthStorage } from "../src/core/auth-storage.ts";
 import { ModelRuntime } from "../src/core/model-runtime.ts";
@@ -12,8 +12,12 @@ import { createAgentSession } from "../src/core/sdk.ts";
 import { SessionManager } from "../src/core/session-manager.ts";
 import { SettingsManager } from "../src/core/settings-manager.ts";
 
+// The runtime resolves the active model in its own registry, so the test uses a model that registry lists, whichever
+// the catalog currently ships.
+const ACTIVE_ANTHROPIC_MODEL = getBuiltinModels("anthropic")[0]!;
+
 function nativeAnthropicProvider(baseUrl: string): Provider {
-	const model = { ...getModel("anthropic", "claude-sonnet-4-5")!, baseUrl };
+	const model = { ...ACTIVE_ANTHROPIC_MODEL, baseUrl };
 	return {
 		id: "anthropic",
 		name: "Native Anthropic",
@@ -70,7 +74,7 @@ describe("AgentSession dynamic provider registration", () => {
 		const { session } = await createAgentSession({
 			cwd: tempDir,
 			agentDir,
-			model: getModel("anthropic", "claude-sonnet-4-5")!,
+			model: ACTIVE_ANTHROPIC_MODEL,
 			settingsManager,
 			sessionManager,
 			modelRuntime,

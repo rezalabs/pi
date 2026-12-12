@@ -10,9 +10,9 @@ import {
 	getSystemMessageText,
 	type TranscriptContext,
 } from "@rezalabs/pi-ai";
-import { getModel } from "@rezalabs/pi-ai/compat";
 import { Type } from "typebox";
 import { describe, expect, test } from "vitest";
+import { getModel } from "../../ai/test/model-snapshot.ts";
 import { createAgentSession } from "../src/core/sdk.ts";
 import { SessionManager } from "../src/core/session-manager.ts";
 import { SettingsManager } from "../src/core/settings-manager.ts";

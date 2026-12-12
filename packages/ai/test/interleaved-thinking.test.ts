@@ -1,10 +1,11 @@
 import { Type } from "typebox";
 import { describe, expect, it } from "vitest";
-import { completeSimple, getModel } from "../src/compat.ts";
+import { completeSimple } from "../src/compat.ts";
 import { getEnvApiKey } from "../src/env-api-keys.ts";
 import type { Api, Context, Model, StopReason, Tool, ToolCall, ToolResultMessage } from "../src/types.ts";
 import { StringEnum } from "../src/utils/string-enum.ts";
 import { hasBedrockCredentials } from "./bedrock-utils.ts";
+import { getModel } from "./model-snapshot.ts";
 
 const calculatorSchema = Type.Object({
 	a: Type.Number({ description: "First number" }),

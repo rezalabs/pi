@@ -1,9 +1,9 @@
 import type { AgentMessage } from "@rezalabs/pi-agent-core";
 import type { AssistantMessage, Usage } from "@rezalabs/pi-ai/compat";
-import { getModel } from "@rezalabs/pi-ai/compat";
 import { readFileSync } from "fs";
 import { join } from "path";
 import { beforeEach, describe, expect, it } from "vitest";
+import { getModel } from "../../ai/test/model-snapshot.ts";
 import {
 	type CompactionSettings,
 	calculateContextTokens,

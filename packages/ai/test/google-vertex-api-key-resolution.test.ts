@@ -46,9 +46,10 @@ vi.mock("@google/genai", () => {
 });
 
 import { stream as streamGoogleVertex } from "../src/api/google-vertex.ts";
-import { getModel, normalizeContext } from "../src/compat.ts";
+import { normalizeContext } from "../src/compat.ts";
 import type { Model } from "../src/types.ts";
 import { formatUserAgent } from "../src/utils/identity.ts";
+import { getModel } from "./model-snapshot.ts";
 
 const PI_USER_AGENT = formatUserAgent();
 const model = getModel("google-vertex", "gemini-3-flash-preview");

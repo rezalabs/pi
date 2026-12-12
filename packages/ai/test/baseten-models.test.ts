@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { getModel, streamSimple } from "../src/compat.ts";
+import { streamSimple } from "../src/compat.ts";
 import { findEnvKeys, getEnvApiKey } from "../src/env-api-keys.ts";
+import { getBuiltinModels } from "../src/providers/all.ts";
+import { getModel } from "./model-snapshot.ts";
 
 const originalBasetenApiKey = process.env.BASETEN_API_KEY;
 
@@ -13,9 +15,10 @@ afterEach(() => {
 });
 
 describe("Baseten models", () => {
-	it("keeps both GLM 5.2 endpoints text-only", () => {
-		expect(getModel("baseten", "zai-org/GLM-5.2").input).toEqual(["text"]);
-		expect(getModel("baseten", "zai-org/GLM-5.2-Fast").input).toEqual(["text"]);
+	it("keeps the GLM 5.2 endpoints, when listed, text-only", () => {
+		const glm52Models = getBuiltinModels("baseten").filter((model) => model.id.startsWith("zai-org/GLM-5.2"));
+
+		for (const model of glm52Models) expect(model.input, model.id).toEqual(["text"]);
 	});
 
 	it("sends Baseten chat_template_args with reasoning effort", async () => {

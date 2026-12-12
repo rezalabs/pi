@@ -10,8 +10,8 @@ import {
 	normalizeContext,
 	type Usage,
 } from "@rezalabs/pi-ai";
-import { getBuiltinModel } from "@rezalabs/pi-ai/providers/all";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { getBuiltinModel } from "../../ai/test/model-snapshot.ts";
 import { AuthStorage } from "../src/core/auth-storage.ts";
 import {
 	CacheWarmer,

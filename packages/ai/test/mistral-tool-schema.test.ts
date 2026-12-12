@@ -1,7 +1,8 @@
 import { Type } from "typebox";
 import { describe, expect, it } from "vitest";
-import { complete, getModel } from "../src/compat.ts";
+import { complete } from "../src/compat.ts";
 import type { Context, Model } from "../src/types.ts";
+import { getModel } from "./model-snapshot.ts";
 
 interface MistralToolPayload {
 	tools?: Array<{

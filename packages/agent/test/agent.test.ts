@@ -3,12 +3,12 @@ import {
 	type AssistantMessage,
 	createAssistantMessageEventStream,
 	getCurrentSystemMessage,
-	getModel,
 	toToolDeclaration,
 	type UserMessage,
 } from "@rezalabs/pi-ai/compat";
 import { obj } from "@rezalabs/pi-schema";
 import { describe, expect, it } from "vitest";
+import { getModel } from "../../ai/test/model-snapshot.ts";
 import {
 	Agent,
 	type AgentEvent,

@@ -1,8 +1,9 @@
 import type { ResponseOutputMessage } from "openai/resources/responses/responses.js";
 import { describe, expect, it } from "vitest";
 import { convertResponsesMessages } from "../src/api/openai-responses-shared.ts";
-import { getModel, normalizeContext } from "../src/compat.ts";
+import { normalizeContext } from "../src/compat.ts";
 import type { AssistantMessage, Usage } from "../src/types.ts";
+import { getModel } from "./model-snapshot.ts";
 
 const usage: Usage = {
 	input: 0,

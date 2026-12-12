@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { clampMaxTokensToContext } from "../src/api/simple-options.ts";
-import { getModel } from "../src/compat.ts";
 import type { AssistantMessage, Model } from "../src/types.ts";
 import { normalizeContext } from "../src/utils/transcript.ts";
+import { getModel } from "./model-snapshot.ts";
 
 const WINDOW = 1_048_576;
 

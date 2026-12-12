@@ -1,12 +1,7 @@
 import { Agent } from "@rezalabs/pi-agent-core";
-import {
-	type AssistantMessage,
-	getModel,
-	streamSimple,
-	type ToolResultMessage,
-	type Usage,
-} from "@rezalabs/pi-ai/compat";
+import { type AssistantMessage, streamSimple, type ToolResultMessage, type Usage } from "@rezalabs/pi-ai/compat";
 import { describe, expect, it } from "vitest";
+import { getModel } from "../../ai/test/model-snapshot.ts";
 import { AgentSession } from "../src/core/agent-session.ts";
 import { AuthStorage } from "../src/core/auth-storage.ts";
 import { SessionManager } from "../src/core/session-manager.ts";

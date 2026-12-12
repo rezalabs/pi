@@ -92,10 +92,11 @@ vi.mock("@google/genai", () => {
 
 import { stream as streamGoogleGenerativeAi } from "../src/api/google-generative-ai.ts";
 import { stream as streamGoogleVertex } from "../src/api/google-vertex.ts";
-import { getModel, normalizeContext } from "../src/compat.ts";
+import { normalizeContext } from "../src/compat.ts";
 import type { Api, Model, StreamOptions } from "../src/types.ts";
 import { formatUserAgent } from "../src/utils/identity.ts";
 import { isRetryableAssistantError } from "../src/utils/retry.ts";
+import { getModel } from "./model-snapshot.ts";
 
 beforeEach(() => {
 	googleGenAiMock.streamChunks = undefined;

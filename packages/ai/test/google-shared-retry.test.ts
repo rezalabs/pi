@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { retryGoogleRequest } from "../src/api/google-shared.ts";
-import { getModel } from "../src/compat.ts";
 import type { ProviderResponse } from "../src/types.ts";
+import { getModel } from "./model-snapshot.ts";
 
 const model = getModel("google", "gemini-2.5-flash");
 
